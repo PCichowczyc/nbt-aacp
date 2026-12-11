@@ -150,7 +150,36 @@ void bar(int value) {
     b.push_back(0); b.push_back(0); b.push_back((uint8_t)(value >> 8)); b.push_back((uint8_t)value);   // i32 value
     b.push_back(2); send(0x227, b);
 }
-// UTF-8 -> ISO-8859-15 (Latin-1 range directly, the euro sign, everything else '?')
+// Latin Extended-A letters that ISO-8859-15 cannot hold (Polish, Czech, Slovak, Hungarian, ...):
+// map each to its closest ASCII letter so road names stay readable instead of collapsing to '?'.
+// True diacritics would need the cluster's UTF-16 text encoding (docs/CLUSTER-HUDTERMINAL.md,
+// code 0x00), which is not car-verified yet; this keeps the car-verified ISO-8859-15 path.
+char translit(unsigned cp) {
+    switch (cp) {
+        case 0x0104: return 'A'; case 0x0105: return 'a';   // A/a ogonek (PL)
+        case 0x0106: return 'C'; case 0x0107: return 'c';   // C/c acute (PL)
+        case 0x0118: return 'E'; case 0x0119: return 'e';   // E/e ogonek (PL)
+        case 0x0141: return 'L'; case 0x0142: return 'l';   // L/l stroke (PL)
+        case 0x0143: return 'N'; case 0x0144: return 'n';   // N/n acute (PL)
+        case 0x015A: return 'S'; case 0x015B: return 's';   // S/s acute (PL)
+        case 0x0179: return 'Z'; case 0x017A: return 'z';   // Z/z acute (PL)
+        case 0x017B: return 'Z'; case 0x017C: return 'z';   // Z/z dot above (PL)
+        case 0x010C: return 'C'; case 0x010D: return 'c';   // C/c caron (CZ/SK)
+        case 0x010E: return 'D'; case 0x010F: return 'd';   // D/d caron (CZ)
+        case 0x0110: return 'D'; case 0x0111: return 'd';   // D/d stroke (HR/SR)
+        case 0x011A: return 'E'; case 0x011B: return 'e';   // E/e caron (CZ)
+        case 0x0147: return 'N'; case 0x0148: return 'n';   // N/n caron (CZ/SK)
+        case 0x0150: return 'O'; case 0x0151: return 'o';   // O/o double acute (HU)
+        case 0x0158: return 'R'; case 0x0159: return 'r';   // R/r caron (CZ)
+        case 0x0160: return 'S'; case 0x0161: return 's';   // S/s caron
+        case 0x0164: return 'T'; case 0x0165: return 't';   // T/t caron (CZ/SK)
+        case 0x016E: return 'U'; case 0x016F: return 'u';   // U/u ring (CZ)
+        case 0x0170: return 'U'; case 0x0171: return 'u';   // U/u double acute (HU)
+        case 0x017D: return 'Z'; case 0x017E: return 'z';   // Z/z caron
+        default: return '?';
+    }
+}
+// UTF-8 -> ISO-8859-15 (Latin-1 range + euro directly; Latin Extended-A transliterated, see translit())
 std::string toIso(const std::string& s) {
     std::string o;
     for (size_t i = 0; i < s.size();) {
@@ -162,7 +191,7 @@ std::string toIso(const std::string& s) {
         if (i + n > s.size()) break;
         for (size_t k = 1; k < n; ++k) cp = (cp << 6) | ((unsigned char)s[i + k] & 0x3F);
         i += n;
-        if (cp >= 0xA0 && cp <= 0xFF) o += (char)cp; else if (cp == 0x20AC) o += (char)0xA4; else o += '?';
+        if (cp >= 0xA0 && cp <= 0xFF) o += (char)cp; else if (cp == 0x20AC) o += (char)0xA4; else o += translit(cp);
     }
     return o;
 }
