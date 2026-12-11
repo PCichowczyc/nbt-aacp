@@ -94,9 +94,7 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
 #include "apps/cluster/part_bench.inc"
 
 // User off-switch: the file "cluster-off" in the package RW folder keeps Android Auto's
-// turn-by-turn off the instrument cluster (e.g. when it is shown on the head-up display
-// instead, or simply not wanted between the gauges). Checked live in the loop below, so
-// creating or removing the file takes effect within 250 ms, no restart needed.
+// turn-by-turn off the cluster. Checked live each loop, so it toggles without a restart.
 static bool clusterOff() {
     return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-off", F_OK) == 0;
 }

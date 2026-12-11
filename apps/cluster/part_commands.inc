@@ -19,10 +19,8 @@ void bar(int value) {
     b.push_back(0); b.push_back(0); b.push_back((uint8_t)(value >> 8)); b.push_back((uint8_t)value);   // i32 value
     b.push_back(2); send(0x227, b);
 }
-// Latin Extended-A letters that ISO-8859-15 cannot hold (Polish, Czech, Slovak, Hungarian, ...):
-// map each to its closest ASCII letter so road names stay readable instead of collapsing to '?'.
-// True diacritics would need the cluster's UTF-16 text encoding (docs/CLUSTER-HUDTERMINAL.md,
-// code 0x00), which is not car-verified yet; this keeps the car-verified ISO-8859-15 path.
+// Latin Extended-A letters ISO-8859-15 cannot hold (Polish, Czech, ...): closest ASCII, so road
+// names stay readable instead of '?'. True diacritics need the UTF-16 cluster encoding (code 0x00).
 char translit(unsigned cp) {
     switch (cp) {
         case 0x0104: return 'A'; case 0x0105: return 'a';   // A/a ogonek (PL)
@@ -48,7 +46,7 @@ char translit(unsigned cp) {
         default: return '?';
     }
 }
-// UTF-8 -> ISO-8859-15 (Latin-1 range + euro directly; Latin Extended-A transliterated, see translit())
+// UTF-8 to ISO-8859-15: Latin-1 range and the euro directly, Latin Extended-A via translit()
 std::string toIso(const std::string& s) {
     std::string o;
     for (size_t i = 0; i < s.size();) {
