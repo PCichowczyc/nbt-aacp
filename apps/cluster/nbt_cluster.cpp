@@ -93,6 +93,14 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
 #include "apps/cluster/part_map_picture.inc"
 #include "apps/cluster/part_bench.inc"
 
+// User off-switch: the file "cluster-off" in the package RW folder keeps Android Auto's
+// turn-by-turn off the instrument cluster (e.g. when it is shown on the head-up display
+// instead, or simply not wanted between the gauges). Checked live in the loop below, so
+// creating or removing the file takes effect within 250 ms, no restart needed.
+static bool clusterOff() {
+    return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-off", F_OK) == 0;
+}
+
 int main(int argc, char** argv) {
     long seconds = 0;
     bool demo = false, frames = false, doBench = false, doBench2 = false, doMapDemo = false; unsigned mapInst = 0x21;
@@ -123,6 +131,7 @@ int main(int argc, char** argv) {
     if (forceCluster == 1) { g_6wa = true; printf("[cluster] forced 6WA\n"); }
     else if (forceCluster == 2) { g_6wa = false; printf("[cluster] forced 6WB\n"); }
     else detectCluster();
+    if (clusterOff()) printf("[cluster] cluster-off flag set: Android Auto nav stays off the cluster\n");
     if (doBench) { bench(); fflush(stdout); _exit(0); }
     if (doBench2) { bench2(); fflush(stdout); _exit(0); }
     if (doMapDemo) { mapDemo(seconds ? seconds : 40, mapInst); fflush(stdout); _exit(0); }
@@ -190,7 +199,7 @@ int main(int argc, char** argv) {
             if (!bmw || shown) printf("[cluster] iDrive navigation draws: yielding\n");
             lastBmw = g_bmwResults;
         }
-        const bool want = !bmw && fresh && (n.status == 1 || n.status == 3) && (demo || aaRunning());
+        const bool want = !bmw && fresh && (n.status == 1 || n.status == 3) && (demo || aaRunning()) && !clusterOff();
         if (want && !shown) {
             printf("[cluster] show (%s navigation active)\n", g_6wa ? "6WA" : "6WB");
             if (g_6wa) {
