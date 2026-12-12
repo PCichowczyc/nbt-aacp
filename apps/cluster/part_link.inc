@@ -29,6 +29,8 @@ const char* const kNav = RAM3_NAV_STATE;
 const char* const kAaState = RAM3_STATE;
 
 nbt::most::Client g_most;
+volatile bool g_toCluster = true;                    // mirror graphics to the cluster 82/00
+volatile bool g_toHud = false;                       // mirror graphics to the HUD 82/02
 
 struct Pending { uint16_t fkt; uint8_t inst0, inst1; long long t; bool used; };
 Pending g_pend[128];
@@ -45,15 +47,17 @@ void send(uint16_t fkt, const std::vector<uint8_t>& data, uint32_t tx = 4) {
     nbt::most::Msg m;
     // HUDTerminal: transmission type 4, TXControl 0, as the NBT sets it
     m.txType = tx; m.varTag = 1; m.varVal = 0;
-    m.dst = kKombi; m.src = 0; m.fblock = kFb; m.inst = 0; m.fkt = fkt; m.opType = 6; m.hdrTag = 0xFFFFu;
+    m.dst = kKombi; m.src = 0; m.fblock = kFb;
+    m.fkt = fkt; m.opType = 6; m.hdrTag = 0xFFFFu;
     m.data = data;
     pthread_mutex_lock(&g_mx);
     Pending& p = g_pend[g_pendNext++ % 128];
     p.fkt = fkt; p.inst0 = data.size() > 0 ? data[0] : 0; p.inst1 = data.size() > 1 ? data[1] : 0; p.t = nowMs();
     p.used = false;
     pthread_mutex_unlock(&g_mx);
-    g_most.send(m);
-    usleep(15000);                                   // a few ms between commands, like the NBT's own bursts
+    // a few ms between commands, like the NBT's own bursts
+    if (g_toCluster) { m.inst = 0; g_most.send(m); usleep(15000); }
+    if (g_toHud) { m.inst = 2; g_most.send(m); usleep(15000); }
 }
 // results of the cluster reach us on the tap; one that matches none of our commands of the last 8 s means the iDrive
 // navigation draws. g_bench*: the answer to the bitmap that --bench sent
