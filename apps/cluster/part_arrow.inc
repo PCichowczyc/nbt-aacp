@@ -10,7 +10,7 @@ const double kHalf = 10;                             // half shaft width
 struct V { double x, y; };
 V norm(V a) { double l = sqrt(a.x * a.x + a.y * a.y); V r = { l > 0 ? a.x / l : 0, l > 0 ? a.y / l : 0 }; return r; }
 bool g_hudArrow = false;                             // true while the HUD maneuver arrow is drawn
-double g_hudScale = 1.0, g_hudOx = 0.0, g_hudOy = 0.0;   // HUD arrow fit, from the hud-geom flag
+double g_hudScale = 0.8, g_hudOx = -14.0, g_hudOy = -23.0;   // HUD arrow fit; the hud-geom flag overrides it
 const double kHudCx = 116.0, kHudCy = 120.0;
 Pt P(double x, double y) {
     if (g_hudArrow) { x = kHudCx + (x - kHudCx) * g_hudScale + g_hudOx;
@@ -22,6 +22,7 @@ void arrowOutline(const std::vector<V>& path, double half = kHalf, double headLe
                   int type = 2) {
     const size_t n = path.size();
     if (n < 2) return;
+    if (g_hudArrow) type = 3;                            // the HUD draws outlines in another colour: fill instead
     // at a joint the inner side meets in the miter point; a sharp turn bevels the outer side, because the miter
     // shoots far out (a 135 degree turn drew a big triangle)
     std::vector<V> sideA, sideB;                         // A = +normal side, B = -normal side
@@ -55,6 +56,23 @@ void arrowOutline(const std::vector<V>& path, double half = kHalf, double headLe
     if (type == 2) o.push_back(o[0]);                    // closed outline (filled polygons close themselves)
     polyline(o, type);
 }
+// a line through points already placed by P(); the HUD shows no outlines in the fill colour, so there every segment
+// becomes a filled band
+void stroke(const std::vector<Pt>& pts, double half = 3) {
+    if (!g_hudArrow) { polyline(pts, 2); return; }
+    for (size_t i = 1; i < pts.size(); ++i) {
+        const double ax = pts[i - 1].x, ay = pts[i - 1].y, bx = pts[i].x, by = pts[i].y;
+        const double l = sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+        if (l <= 0) continue;
+        const double nx = -(by - ay) / l * half, ny = (bx - ax) / l * half;
+        const double xs[4] = { ax + nx, bx + nx, bx - nx, ax - nx }, ys[4] = { ay + ny, by + ny, by - ny, ay - ny };
+        std::vector<Pt> q;
+        for (int k = 0; k < 4; ++k) {
+            Pt p; p.x = (int)floor(xs[k] + 0.5); p.y = (int)floor(ys[k] + 0.5); q.push_back(p);
+        }
+        polyline(q, 3);
+    }
+}
 V at(V o, double angDeg, double len) {
     double a = angDeg * kPi / 180; V p = { o.x + sin(a) * len, o.y - cos(a) * len }; return p;
 }
@@ -84,17 +102,25 @@ void uTurn(bool left) {
 void roundabout(double exitDeg, const std::string& others = "") {
     V c = { 116, Y(116) };
     std::vector<Pt> ring;
-    for (int i = 0; i <= 16; ++i) { V p = atS(c, i * 22.5, 24); ring.push_back(P(p.x, p.y)); }
-    polyline(ring, 2);
-    std::vector<Pt> inl; inl.push_back(P(116 - kHalf, Y(172))); inl.push_back(P(116 - kHalf, Y(116) + 24 * kStretch));
-    polyline(inl, 2);
-    std::vector<Pt> inr; inr.push_back(P(116 + kHalf, Y(172))); inr.push_back(P(116 + kHalf, Y(116) + 24 * kStretch));
-    polyline(inr, 2);
+    if (g_hudArrow) {                                    // one filled band: outer circle out, inner circle back
+        for (int i = 0; i <= 32; ++i) { V p = atS(c, i * 11.25, 24 + 3.5); ring.push_back(P(p.x, p.y)); }
+        for (int i = 32; i >= 0; --i) { V p = atS(c, i * 11.25, 24 - 3.5); ring.push_back(P(p.x, p.y)); }
+        polyline(ring, 3);
+    } else {
+        for (int i = 0; i <= 16; ++i) { V p = atS(c, i * 22.5, 24); ring.push_back(P(p.x, p.y)); }
+        polyline(ring, 2);
+    }
+    // the entry: the cluster draws the road's two edges, the HUD one solid leg
+    const double legs = g_hudArrow ? 0 : kHalf, legHalf = g_hudArrow ? 4.5 : 3;
+    std::vector<Pt> inl; inl.push_back(P(116 - legs, Y(172))); inl.push_back(P(116 - legs, Y(116) + 24 * kStretch));
+    stroke(inl, legHalf);
+    std::vector<Pt> inr; inr.push_back(P(116 + legs, Y(172))); inr.push_back(P(116 + legs, Y(116) + 24 * kStretch));
+    if (legs > 0) stroke(inr, legHalf);
     // the roundabout's other exits (CarPlay, nav.state exits=): short stubs, so the arrow's exit can be counted
     for (size_t i = 0; i < others.size();) {
         const double d = 180.0 - atof(others.c_str() + i);
         V a = atS(c, d, 24), b = atS(c, d, 34);
-        std::vector<Pt> stub; stub.push_back(P(a.x, a.y)); stub.push_back(P(b.x, b.y)); polyline(stub, 2);
+        std::vector<Pt> stub; stub.push_back(P(a.x, a.y)); stub.push_back(P(b.x, b.y)); stroke(stub);
         const size_t e = others.find(',', i);
         if (e == std::string::npos) break;
         i = e + 1;
@@ -102,7 +128,7 @@ void roundabout(double exitDeg, const std::string& others = "") {
     std::vector<V> ex; ex.push_back(atS(c, exitDeg, 24)); ex.push_back(atS(c, exitDeg, 44));
     arrowOutline(ex);
 }void destination() {
-    std::vector<Pt> pole; pole.push_back(P(104, Y(172))); pole.push_back(P(104, Y(90))); polyline(pole, 2);
+    std::vector<Pt> pole; pole.push_back(P(104, Y(172))); pole.push_back(P(104, Y(90))); stroke(pole);
     std::vector<Pt> flag; flag.push_back(P(104, Y(90))); flag.push_back(P(150, Y(102))); flag.push_back(P(104, Y(116)));
     flag.push_back(P(104, Y(90)));
     polyline(flag, 3);

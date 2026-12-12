@@ -22,7 +22,7 @@ bool g_6wa = false;
 volatile int g_probeFktDone = 0, g_probeFktHasC01 = 0, g_probeC04 = -1;
 const int kNear = 1000;                              // metres: below this the distance bar is shown
 const uint8_t kColour = 0x02;                        // palette index: white
-const uint8_t kHudColour = 0x0e;                      // HUD white FCFCFC (palette entry 14)
+const uint8_t kHudColour = 0x07;                     // HUD arrow white (palette entry 7); hud-colour overrides it
 const uint8_t kLaneGrey = 0x0e;                      // palette index: grey (lanes not to take)
 const uint8_t kLaneLine = 0x03;                      // palette index: lane outlines
 const uint8_t kLine = 0x06;                          // line width for command 219

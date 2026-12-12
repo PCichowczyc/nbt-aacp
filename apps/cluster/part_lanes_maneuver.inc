@@ -39,7 +39,23 @@ void drawLanes(const std::vector<Lane>& lanes) {
         smallArrow(x0 + i * step, ang[sh], sh == 8, sh == 9, lanes[i].take);
     }
     g_inst = kDraw;}
-void drawManeuver(int type, bool hasAngle, long long angle, const std::string& exits = "") {
+// the exit number as a seven-segment digit in the middle of the roundabout
+void exitDigit(V c, int d) {
+    static const unsigned char seg[10] = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };   // bits a..g
+    if (d < 1 || d > 9) return;
+    const double w = 5, h = 7 * kStretch;
+    const V tl = { c.x - w, c.y - h }, tr = { c.x + w, c.y - h }, ml = { c.x - w, c.y }, mr = { c.x + w, c.y },
+            bl = { c.x - w, c.y + h }, br = { c.x + w, c.y + h };
+    const V ends[7][2] = { { tl, tr }, { tr, mr }, { mr, br }, { bl, br }, { ml, bl }, { tl, ml }, { ml, mr } };
+    if (!g_hudArrow) lineWidth(kDraw, 2);
+    for (int s = 0; s < 7; ++s) {
+        if (!((seg[d] >> s) & 1)) continue;
+        std::vector<Pt> l; l.push_back(P(ends[s][0].x, ends[s][0].y)); l.push_back(P(ends[s][1].x, ends[s][1].y));
+        stroke(l, 1.5);
+    }
+    if (!g_hudArrow) lineWidth(kDraw, kLine);
+}
+void drawManeuver(int type, bool hasAngle, long long angle, const std::string& exits = "", int exitNo = 0) {
     switch (type) {
         case 3: case 5: turnArrow(-45); break;               // keep / slight left
         case 4: case 6: turnArrow(45); break;                // keep / slight right
@@ -56,6 +72,7 @@ void drawManeuver(int type, bool hasAngle, long long angle, const std::string& e
             double exitDeg = hasAngle ? 180.0 - (double)angle : 0.0;
             if (type == 32 || type == 33 || type == 43 || type == 44) exitDeg = hasAngle ? (double)angle - 180.0 : 0.0;
             roundabout(exitDeg, exits);
+            exitDigit(V{116, Y(116)}, exitNo);
             break;
         }
         case 39: case 40: case 41: case 42: destination(); break;

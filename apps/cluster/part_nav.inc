@@ -6,7 +6,7 @@
 namespace {
 
 struct Nav {
-    int status, type, unit, type2, speedLimit; long long angle, dist; bool hasAngle; long mtime;
+    int status, type, unit, type2, speedLimit, exitNo; long long angle, dist; bool hasAngle; long mtime;
     std::string distText, road, road2, lanes, exits;
 };
 bool readNav(Nav& n) {
@@ -14,7 +14,7 @@ bool readNav(Nav& n) {
     if (stat(kNav, &st) != 0) return false;
     FILE* f = fopen(kNav, "r");
     if (!f) return false;
-    n = Nav(); n.status = n.type = n.unit = n.speedLimit = 0; n.type2 = -1; n.angle = 0; n.dist = -1;
+    n = Nav(); n.status = n.type = n.unit = n.speedLimit = n.exitNo = 0; n.type2 = -1; n.angle = 0; n.dist = -1;
     n.hasAngle = false; n.mtime = (long)st.st_mtime;
     char line[300];
     while (fgets(line, sizeof(line), f)) {
@@ -32,6 +32,7 @@ bool readNav(Nav& n) {
         else if (!strncmp(line, "road2=", 6)) n.road2 = line + 6;
         else if (!strncmp(line, "lanes=", 6)) n.lanes = line + 6;
         else if (!strncmp(line, "exits=", 6)) n.exits = line + 6;
+        else if (!strncmp(line, "exit=", 5)) n.exitNo = atoi(line + 5);   // roundabout exit number (Android Auto)
     }
     fclose(f);
     return true;

@@ -137,7 +137,7 @@ Message ids and protobuf field numbers (aasdk navigationstatus):
 | 0x8003 | NavigationStatus         | 1 status (1 active, 2 inactive, 3 rerouting)                                                |
 | 0x8006 | NavigationState          | 1 steps[] {1 maneuver {1 type, 2 exit_number, 3 exit_angle}, 2 road {1 name}, 3 lanes[] {1 directions[] {1 shape, 2 highlighted}}} |
 | 0x8007 | NavigationCurrentPosition| 1 step_distance {1 distance {1 meters, 2 display_value, 3 display_units}}                   |
-| 0x8004 | NextTurnEvent (older phones) | 1 road, 2 turn_side (1 left, 2 right), 3 event, 6 exit_angle                            |
+| 0x8004 | NextTurnEvent (older phones) | 1 road, 2 turn_side (1 left, 2 right), 3 event, 5 turn_number (exit), 6 exit_angle      |
 | 0x8005 | NextTurnDistanceEvent (older phones) | 1 distance_m, 3 display_distance_e3 (1/1000 of the unit), 4 unit              |
 
 The maneuver type is an `androidx.car.app.navigation.model.Maneuver` `TYPE_*` value. The display unit is 1 m, 2 or 3 km,

@@ -53,9 +53,13 @@ struct NavInfo {
     long long dist_m;   // distance to the next maneuver in metres (-1 = unknown)
     long long exit_angle;
     bool has_angle;
+    int exit_number;    // roundabout exit to take (0 = none)
     std::string road, dist_text, road2, lanes; // lanes: "4h,1o,1o" (see nav_status)
     unsigned seq;       // incremented on every write
-    NavInfo() : status(0), type(0), unit(0), type2(-1), dist_m(-1), exit_angle(0), has_angle(false), seq(0) {}
+    NavInfo()
+        : status(0), type(0), unit(0), type2(-1), dist_m(-1), exit_angle(0), has_angle(false), exit_number(0), seq(0)
+    {
+    }
 };
 NavInfo g_nav;
 
@@ -192,10 +196,11 @@ void nav_write()
     ++g_nav.seq;
     int n = snprintf(buf, sizeof(buf),
                      "seq=%u\nstatus=%d\ntype=%d\nangle=%lld\nhas_angle=%d\ndist_m=%lld\ndist_text=%s\nunit=%d\nroad=%s\n"
-                     "type2=%d\nroad2=%s\nlanes=%s\n",
+                     "type2=%d\nroad2=%s\nlanes=%s\nexit=%d\n",
                      g_nav.seq, g_nav.status, g_nav.type, g_nav.exit_angle, g_nav.has_angle ? 1 : 0, g_nav.dist_m,
                      g_nav.dist_text.c_str(), g_nav.unit, g_nav.road.substr(0, 120).c_str(), g_nav.type2,
-                     g_nav.road2.substr(0, 120).c_str(), g_nav.lanes.c_str());
+                     g_nav.road2.substr(0, 120).c_str(), g_nav.lanes.c_str(),
+                     g_nav.exit_number);
     if (n <= 0)
         return;
     int fd = open(RAM3_NAV_STATE ".tmp", O_WRONLY | O_CREAT | O_TRUNC, 0644);
@@ -225,8 +230,11 @@ void nav_status(uint16_t id, const uint8_t* b, size_t len, void*)
         if (pb_sub(st, sn, 1, &d, &n)) { // maneuver
             g_nav.type = 0;
             g_nav.has_angle = false;
+            g_nav.exit_number = 0;
             if (pb_int(d, n, 1, &x))
                 g_nav.type = (int)x;
+            if (pb_int(d, n, 2, &x))
+                g_nav.exit_number = (int)x;
             if (pb_int(d, n, 3, &x)) {
                 g_nav.exit_angle = x;
                 g_nav.has_angle = true;
@@ -305,6 +313,7 @@ void nav_status(uint16_t id, const uint8_t* b, size_t len, void*)
         g_nav.has_angle = pb_int(b, len, 6, &x);
         if (g_nav.has_angle)
             g_nav.exit_angle = x;
+        g_nav.exit_number = pb_int(b, len, 5, &x) ? (int)x : 0; // turn_number: the roundabout exit
         if (!g_nav.status)
             g_nav.status = 1;
     } else if (id == kNextTurnDistanceEvent) {

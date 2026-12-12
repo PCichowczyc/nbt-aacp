@@ -150,9 +150,9 @@ void hideNav() {
 // One terminal's maneuver arrow: its own palette index, and on the HUD the fit to its smaller plane.
 void arrowPass(int big, const Nav& n, uint8_t colourIdx, bool hudFit) {
     g_inst = kDraw; g_item = 0x80;
-    clearInst(kDraw); colour(kDraw, colourIdx); lineWidth(kDraw, kLine);
+    clearInst(kDraw); colour(kDraw, colourIdx); lineWidth(kDraw, hudFit ? 0 : kLine);
     g_hudArrow = hudFit;
-    drawManeuver(big, n.hasAngle, n.angle, n.exits);
+    drawManeuver(big, n.hasAngle, n.angle, n.exits, n.exitNo);
     g_hudArrow = false;
 }
 // Which terminals get the guidance. The HUD uses the 6WB handle map, so a 6WA car keeps it off.
@@ -171,6 +171,7 @@ int main(int argc, char** argv) {
     bool demo = false, frames = false, doBench = false, doBench2 = false, doMapDemo = false; unsigned mapInst = 0x21;
     int forceCluster = 0;   // 0 auto, 1 = 6WA, 2 = 6WB
     bool hud = false;       // --hud: draw to the HUD terminal 82/02 instead of the cluster 82/00
+    bool tour = false;
     bool doPalette = false;   // --palette: 16 colour swatches in the arrow area, to read a terminal's palette
     int bmpVariant = -1; unsigned bmpInst = 0x18; std::string bmpRoad = "A66";
     for (int i = 1; i < argc; ++i) {
@@ -184,6 +185,7 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--mapinst") && i + 1 < argc)
             mapInst = (unsigned)strtoul(argv[++i], 0, 16);   // area for --mapdemo, in hex
         else if (!strcmp(argv[i], "--demo")) demo = true;   // fixed test data instead of the phone (with --seconds)
+        else if (!strcmp(argv[i], "--tour")) demo = tour = true;   // the demo, cycling through the maneuver kinds
         else if (!strcmp(argv[i], "--hud")) hud = true;   // draw to the HUD terminal 82/02
         else if (!strcmp(argv[i], "--palette")) doPalette = true;   // colour swatches, with --hud and --seconds
         else if (!strcmp(argv[i], "--bmp") && i + 3 < argc) {   // --bmp VARIANT INST(hex) ROAD   e.g. --bmp 1 18 A66
@@ -268,7 +270,7 @@ int main(int argc, char** argv) {
     const long long t0 = nowMs();
     bool shown = false, barShown = false;
     unsigned cur6waBuf = k6waDrawB;   // 6WA: next draw goes into the other buffer, then 20E swaps to it
-    int drawn = -1000; long long drawnAngle = -999; std::string drawnExits, drawnLanes;
+    int drawn = -1000, drawnExitNo = 0; long long drawnAngle = -999; std::string drawnExits, drawnLanes;
     std::string shownStreet = "\x01", shownDist = "\x01", shownUnit = "\x01", shownShield;
     int lastBar = -1; unsigned lastBmw = 0;
     while (!g_stop && (!seconds || nowMs() - t0 < seconds * 1000LL)) {
@@ -282,6 +284,12 @@ int main(int argc, char** argv) {
             char d[16]; snprintf(d, sizeof(d), "%lld", n.dist); n.distText = d;
             n.road = ((t - t0) / 20000) % 2 ? "B 40 Fulda" : "A 66 Frankfurt";   // shield changes every 20 s
             n.lanes = "1o,1o,3h,3h"; n.speedLimit = 50;
+            if (tour) {                                   // --tour: a new maneuver every 6 s
+                static const int ty[] = { 4, 7, 8, 29, 11, 39 };
+                const int k = (int)(((t - t0) / 6000) % 6);
+                n.type = ty[k]; n.hasAngle = ty[k] == 29; n.angle = 270; n.exits = ty[k] == 29 ? "90,180,270" : "";
+                n.exitNo = ty[k] == 29 ? 3 : 0;
+            }
         } else haveNav = readNav(n);
         // the phone updates the position about every second while it guides
         const bool fresh = haveNav && time(0) - n.mtime < 15;
@@ -338,7 +346,8 @@ int main(int argc, char** argv) {
                 if (dist != shownDist) { text(k6waDist, dist); shownDist = dist; }
                 if (unit != shownUnit) { text(k6waUnit, unit); shownUnit = unit; }
             } else {
-                if (big != drawn || ang != drawnAngle || n.lanes != drawnLanes || n.exits != drawnExits) {
+                if (big != drawn || ang != drawnAngle || n.lanes != drawnLanes || n.exits != drawnExits
+                    || n.exitNo != drawnExitNo) {
                     printf("[cluster] big arrow: type %d (%lld m), next: type %d '%s'\n", big, n.dist, n.type2,
                            n.road2.c_str());
                     std::vector<Lane> lanes = parseLanes(n.lanes);
@@ -349,7 +358,7 @@ int main(int argc, char** argv) {
                         if (!lanes.empty()) { printf("[cluster] lanes %s\n", n.lanes.c_str()); drawLanes(lanes); }
                         else clearInst(kLanes);
                     }
-                    drawn = big; drawnAngle = ang; drawnLanes = n.lanes; drawnExits = n.exits;
+                    drawn = big; drawnAngle = ang; drawnLanes = n.lanes; drawnExits = n.exits; drawnExitNo = n.exitNo;
                 }
                 // top line: street and distance of the current step
                 const bool u16 = utf16Text();
