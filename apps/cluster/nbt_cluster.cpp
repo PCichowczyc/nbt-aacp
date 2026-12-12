@@ -98,6 +98,11 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
 static bool clusterOff() {
     return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-off", F_OK) == 0;
 }
+// Opt-in UTF-16 street text: the file "cluster-utf16" sends encoding 0x00 for true diacritics
+// (Polish), instead of ISO-8859-15 with transliteration. Checked live, so it toggles without a restart.
+static bool utf16Text() {
+    return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-utf16", F_OK) == 0;
+}
 
 int main(int argc, char** argv) {
     long seconds = 0;
@@ -251,7 +256,8 @@ int main(int argc, char** argv) {
                     drawn = big; drawnAngle = ang; drawnLanes = n.lanes; drawnExits = n.exits;
                 }
                 // top line: street and distance of the current step
-                std::string street = fitStreet(toIso(n.road));
+                const bool u16 = utf16Text();
+                std::string street = fitStreet(u16 ? n.road : toIso(n.road));
                 std::string dist = n.distText;
                 // the big distance font has no comma ("5,4" shows as "5 4"), the point works
                 for (size_t i = 0; i < dist.size(); ++i) if (dist[i] == ',') dist[i] = '.';
@@ -271,8 +277,8 @@ int main(int argc, char** argv) {
                     } else { visible(kIconA, false); visible(kIconB, false); }
                     shownShield = key;
                 }
-                if (!sh.empty()) street = fitStreet(toIso(withoutShield(n.road, sh)));
-                if (street != shownStreet) { text(kStreet, street); shownStreet = street; }
+                if (!sh.empty()) street = fitStreet(u16 ? withoutShield(n.road, sh) : toIso(withoutShield(n.road, sh)));
+                if (street != shownStreet) { text(kStreet, street, u16); shownStreet = street; }
                 if (dist != shownDist) { text(kDist, dist); shownDist = dist; }
                 if (unit != shownUnit) { text(kUnit, unit); shownUnit = unit; }
                 // distance bar only from 1 km on, empty at the maneuver

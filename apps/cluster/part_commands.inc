@@ -62,10 +62,37 @@ std::string toIso(const std::string& s) {
     }
     return o;
 }
-void text(unsigned inst, const std::string& iso) {
-    std::vector<uint8_t> b; put16(b, inst); b.push_back(1);          // 01 = ISO-8859-15
-    for (size_t i = 0; i < iso.size(); ++i) b.push_back((uint8_t)iso[i]);
-    b.push_back(0); send(0x210, b);
+// UTF-8 to UTF-16BE, for the cluster text encoding 0x00 (true diacritics such as Polish)
+std::string toUtf16be(const std::string& s) {
+    std::string o;
+    for (size_t i = 0; i < s.size();) {
+        unsigned char c = (unsigned char)s[i];
+        unsigned cp = 0; size_t n = 1;
+        if (c < 0x80) cp = c;
+        else if ((c & 0xE0) == 0xC0) { cp = c & 0x1F; n = 2; } else if ((c & 0xF0) == 0xE0) { cp = c & 0x0F; n = 3; }
+        else if ((c & 0xF8) == 0xF0) { cp = c & 0x07; n = 4; } else { ++i; continue; }
+        if (i + n > s.size()) break;
+        for (size_t k = 1; k < n; ++k) cp = (cp << 6) | ((unsigned char)s[i + k] & 0x3F);
+        i += n;
+        if (cp > 0xFFFF) cp = '?';
+        o += (char)(cp >> 8); o += (char)(cp & 0xFF);
+    }
+    return o;
+}
+// encoding 0x01 is ISO-8859-15, or with utf16 the 0x00 UTF-16BE form for true diacritics
+void text(unsigned inst, const std::string& s, bool utf16 = false) {
+    std::vector<uint8_t> b; put16(b, inst);
+    if (utf16) {
+        b.push_back(0);
+        std::string u = toUtf16be(s);
+        for (size_t i = 0; i < u.size(); ++i) b.push_back((uint8_t)u[i]);
+        b.push_back(0); b.push_back(0);
+    } else {
+        b.push_back(1);
+        for (size_t i = 0; i < s.size(); ++i) b.push_back((uint8_t)s[i]);
+        b.push_back(0);
+    }
+    send(0x210, b);
 }
 
 // outline of a thick path with an arrow head in plane 0x1F (y grows downwards)
