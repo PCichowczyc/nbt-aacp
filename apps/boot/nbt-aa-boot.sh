@@ -228,7 +228,9 @@ echo "native_service started pid=$!"
 # Android Auto turn-by-turn in the instrument cluster (arrow, distance, street, road shield, lanes; nbt_cluster draws only
 # while the phone guides and yields to the iDrive navigation). Disable: touch $P/cluster-off. With the HUD flag
 # $P/hud it starts also under cluster-off, and then draws on the head-up display only.
-if test -f $S/nbt_cluster -a \( ! -e $P/cluster-off -o -e $P/hud \); then
+CL=1
+if test -e $P/cluster-off -a ! -e $P/hud; then CL=0; fi
+if test -f $S/nbt_cluster -a $CL = 1; then
   # stop a running copy first: a running binary cannot be overwritten (car 2026-11-10: "cp: Resource busy")
   slay nbt_cluster 2>/dev/null
   sleep 1
