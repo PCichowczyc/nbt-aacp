@@ -22,6 +22,7 @@ bool g_6wa = false;
 volatile int g_probeFktDone = 0, g_probeFktHasC01 = 0, g_probeC04 = -1;
 const int kNear = 1000;                              // metres: below this the distance bar is shown
 const uint8_t kColour = 0x02;                        // palette index: white
+const uint8_t kHudColour = 0x0e;                      // HUD white FCFCFC (palette entry 14)
 const uint8_t kLaneGrey = 0x0e;                      // palette index: grey (lanes not to take)
 const uint8_t kLaneLine = 0x03;                      // palette index: lane outlines
 const uint8_t kLine = 0x06;                          // line width for command 219
@@ -32,7 +33,7 @@ nbt::most::Client g_most;
 volatile bool g_toCluster = true;                    // mirror graphics to the cluster 82/00
 volatile bool g_toHud = false;                       // mirror graphics to the HUD 82/02
 
-struct Pending { uint16_t fkt; uint8_t inst0, inst1; long long t; bool used; };
+struct Pending { uint16_t fkt; uint8_t term, inst0, inst1; long long t; bool used; };   // term: 0 cluster, 2 HUD
 Pending g_pend[128];
 unsigned g_pendNext = 0;
 pthread_mutex_t g_mx = PTHREAD_MUTEX_INITIALIZER;
@@ -43,6 +44,14 @@ bool g_probe = false;                                // --bmp: log every HUDTerm
 void put16(std::vector<uint8_t>& b, int v) {
     b.push_back((uint8_t)((v >> 8) & 0xff)); b.push_back((uint8_t)(v & 0xff));
 }
+// every terminal answers on its own, so each copy gets its own entry; otherwise the second answer looks foreign
+void expect(uint16_t fkt, uint8_t term, const std::vector<uint8_t>& data) {
+    pthread_mutex_lock(&g_mx);
+    Pending& p = g_pend[g_pendNext++ % 128];
+    p.fkt = fkt; p.term = term; p.inst0 = data.size() > 0 ? data[0] : 0; p.inst1 = data.size() > 1 ? data[1] : 0;
+    p.t = nowMs(); p.used = false;
+    pthread_mutex_unlock(&g_mx);
+}
 void send(uint16_t fkt, const std::vector<uint8_t>& data, uint32_t tx = 4) {
     nbt::most::Msg m;
     // HUDTerminal: transmission type 4, TXControl 0, as the NBT sets it
@@ -50,14 +59,9 @@ void send(uint16_t fkt, const std::vector<uint8_t>& data, uint32_t tx = 4) {
     m.dst = kKombi; m.src = 0; m.fblock = kFb;
     m.fkt = fkt; m.opType = 6; m.hdrTag = 0xFFFFu;
     m.data = data;
-    pthread_mutex_lock(&g_mx);
-    Pending& p = g_pend[g_pendNext++ % 128];
-    p.fkt = fkt; p.inst0 = data.size() > 0 ? data[0] : 0; p.inst1 = data.size() > 1 ? data[1] : 0; p.t = nowMs();
-    p.used = false;
-    pthread_mutex_unlock(&g_mx);
     // a few ms between commands, like the NBT's own bursts
-    if (g_toCluster) { m.inst = 0; g_most.send(m); usleep(15000); }
-    if (g_toHud) { m.inst = 2; g_most.send(m); usleep(15000); }
+    if (g_toCluster) { expect(fkt, 0, data); m.inst = 0; g_most.send(m); usleep(15000); }
+    if (g_toHud) { expect(fkt, 2, data); m.inst = 2; g_most.send(m); usleep(15000); }
 }
 // results of the cluster reach us on the tap; one that matches none of our commands of the last 8 s means the iDrive
 // navigation draws. g_bench*: the answer to the bitmap that --bench sent

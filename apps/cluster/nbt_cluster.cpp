@@ -55,7 +55,7 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
     pthread_mutex_lock(&g_mx);
     for (unsigned i = 0; i < 128 && !ours; ++i) {
         Pending& p = g_pend[i];
-        if (!p.used && p.fkt == m.fkt && t - p.t < 8000
+        if (!p.used && p.fkt == m.fkt && p.term == m.inst && t - p.t < 8000
             && (m.len < 2 || (m.data[0] == p.inst0 && m.data[1] == p.inst1))) {
             p.used = true; ours = true;
         }
@@ -71,7 +71,8 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
         static long long lastLog = 0;
         if (t - lastLog > 1000) {
             lastLog = t;
-            printf("[cluster] foreign result fkt %03X len %u: %02X %02X %02X %02X (count %u)\n", m.fkt, (unsigned)m.len,
+            printf("[cluster] foreign result fkt %03X inst %u len %u: %02X %02X %02X %02X (count %u)\n", m.fkt,
+                   (unsigned)m.inst, (unsigned)m.len,
                    m.len > 0 ? m.data[0] : 0, m.len > 1 ? m.data[1] : 0, m.len > 2 ? m.data[2] : 0,
                    m.len > 3 ? m.data[3] : 0, count);
         }
@@ -107,16 +108,62 @@ static bool utf16Text() {
 static bool hudOn() {
     return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud", F_OK) == 0;
 }
+// HUD maneuver-arrow palette index, from the file "hud-colour" (a decimal number), default white.
+static int hudColour() {
+    FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-colour", "r");
+    if (!f) return kHudColour;
+    int v = kHudColour; if (fscanf(f, "%d", &v) != 1) v = kHudColour; fclose(f);
+    return v;
+}
+// HUD arrow fit (scale offsetX offsetY) from the file "hud-geom", for tuning the plane without a rebuild.
+static void loadHudGeom() {
+    FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-geom", "r");
+    if (!f) return;
+    double s = 1.0, ox = 0.0, oy = 0.0;
+    if (fscanf(f, "%lf %lf %lf", &s, &ox, &oy) == 3) { g_hudScale = s; g_hudOx = ox; g_hudOy = oy; }
+    fclose(f);
+}
+// Sends inside one scope go to a single terminal; the targets from before come back at the scope's end.
+struct Only {
+    bool c, h;
+    explicit Only(bool cluster) : c(g_toCluster), h(g_toHud) { if (cluster) g_toHud = false; else g_toCluster = false; }
+    ~Only() { g_toCluster = c; g_toHud = h; }
+};
 // The cluster hides its container to show the gauges again; the HUD keeps 0x17 so its own layer repaints.
 void hideArea() {
-    bool h = g_toHud; g_toHud = false; visible(kArea, false); g_toHud = h;
+    Only c(true); visible(kArea, false);
 }
-// Clear every HUD perspective-plane buffer and the position cursor so our arrow leaves no residue after handback.
-void hudHandback() {
+// Takes our guidance off. The HUD only loses what we showed there, so the iDrive navigation finds its handles as it
+// left them (road icons and the second plane buffer are the cluster's alone here).
+void hideNav() {
+    if (g_6wa) {
+        visible(k6waDist, false); visible(k6waUnit, false);
+        clearInst(k6waDrawA); clearInst(k6waDrawB);
+        visible(k6waArea, false);
+        return;
+    }
+    clearInst(kDraw); text(kStreet, ""); text(kDist, ""); text(kUnit, "");
+    clearInst(kLanes); visible(kLanes, false); visible(kBar, false);
+    { Only c(true); visible(kIconA, false); visible(kIconB, false); }
+    hideArea();
+}
+// One terminal's maneuver arrow: its own palette index, and on the HUD the fit to its smaller plane.
+void arrowPass(int big, const Nav& n, uint8_t colourIdx, bool hudFit) {
+    g_inst = kDraw; g_item = 0x80;
+    clearInst(kDraw); colour(kDraw, colourIdx); lineWidth(kDraw, kLine);
+    g_hudArrow = hudFit;
+    drawManeuver(big, n.hasAngle, n.angle, n.exits);
+    g_hudArrow = false;
+}
+// Which terminals get the guidance. The HUD uses the 6WB handle map, so a 6WA car keeps it off.
+static void pickTargets(bool hudArg) {
+    g_toCluster = !clusterOff();
+    g_toHud = (hudArg || hudOn()) && !g_6wa;
+    if (!g_toCluster) printf("[cluster] cluster-off flag set: Android Auto nav stays off the cluster\n");
+    if (g_6wa && (hudArg || hudOn())) printf("[cluster] HUD flag ignored: the HUD needs the 6WB handle map\n");
     if (!g_toHud) return;
-    bool c = g_toCluster; g_toCluster = false;
-    clearInst(0x1f); clearInst(0x20); clearInst(0x21); clearInst(0x22); visible(0x25, false);
-    g_toCluster = c;
+    printf("[cluster] HUD enabled: mirroring Android Auto nav to the head-up display 82/02\n");
+    loadHudGeom();
 }
 
 int main(int argc, char** argv) {
@@ -153,10 +200,7 @@ int main(int argc, char** argv) {
     if (forceCluster == 1) { g_6wa = true; printf("[cluster] forced 6WA\n"); }
     else if (forceCluster == 2) { g_6wa = false; printf("[cluster] forced 6WB\n"); }
     else detectCluster();
-    if (clusterOff()) printf("[cluster] cluster-off flag set: Android Auto nav stays off the cluster\n");
-    g_toCluster = !clusterOff();
-    g_toHud = hud || hudOn();
-    if (g_toHud) printf("[cluster] HUD enabled: mirroring Android Auto nav to the head-up display 82/02\n");
+    pickTargets(hud);
     if (doBench) { bench(); fflush(stdout); _exit(0); }
     if (doBench2) { bench2(); fflush(stdout); _exit(0); }
     if (doMapDemo) { mapDemo(seconds ? seconds : 40, mapInst); fflush(stdout); _exit(0); }
@@ -187,26 +231,30 @@ int main(int argc, char** argv) {
         }
         printf("[frames] drawn, holding %ld s\n", seconds ? seconds : 60);
         for (long i = 0; i < (seconds ? seconds : 60) * 10 && !g_stop; ++i) usleep(100000);
-        for (int i = 0; i < 3; ++i) { clearInst(fs[i].inst); if (!g_toHud) visible(fs[i].inst, false); }
-        if (!g_toHud) visible(kArea, false);   // on the HUD keep the container shown so iDrive nav repaints itself
+        for (int i = 0; i < 3; ++i) { clearInst(fs[i].inst); Only c(true); visible(fs[i].inst, false); }
+        hideArea();
         printf("[frames] done\n"); fflush(stdout); _exit(0);
     }
     if (doPalette) {
         g_probe = true;
-        visible(kArea, true); clearInst(kDraw); lineWidth(kDraw, 0);
-        const int sz = 28, gap = 6, x0 = 16, y0 = 16;
-        for (int i = 0; i < 16; ++i) {
-            const int col = i % 4, row = i / 4;
-            const int x = x0 + col * (sz + gap), y = y0 + row * (sz + gap);
-            colour(kDraw, (uint8_t)i); g_inst = kDraw; g_item = 0x80 + i;
-            std::vector<Pt> r; r.push_back(P(x, y)); r.push_back(P(x + sz, y));
-            r.push_back(P(x + sz, y + sz)); r.push_back(P(x, y + sz)); r.push_back(P(x, y));
-            polyline(r, 3);
+        visible(kArea, true); visible(kDraw, true); visible(kDist, true); lineWidth(kDraw, 0);
+        const long total = seconds ? seconds : 48;
+        const long long t0 = nowMs();
+        int shown = -1;
+        while (!g_stop && nowMs() - t0 < total * 1000LL) {
+            const int i = (int)(((nowMs() - t0) / 3000) % 16);   // one colour every 3 s
+            if (i != shown) {
+                char lbl[8]; snprintf(lbl, sizeof(lbl), "%d", i);
+                text(kDist, lbl);
+                clearInst(kDraw); colour(kDraw, (uint8_t)i); g_inst = kDraw; g_item = 0x80;
+                std::vector<Pt> r; r.push_back(P(10, 10)); r.push_back(P(200, 10));
+                r.push_back(P(200, 120)); r.push_back(P(10, 120)); r.push_back(P(10, 10));
+                polyline(r, 3);
+                printf("[palette] index %d\n", i); shown = i;
+            }
+            usleep(100000);
         }
-        visible(kDraw, true);
-        printf("[palette] swatches 0..15 (index = row*4 + col), holding %ld s\n", seconds ? seconds : 30);
-        for (long i = 0; i < (seconds ? seconds : 30) * 10 && !g_stop; ++i) usleep(100000);
-        clearInst(kDraw); hudHandback(); hideArea();
+        clearInst(kDraw); text(kDist, ""); hideArea();
         printf("[palette] done\n"); fflush(stdout); _exit(0);
     }
     if (bmpVariant >= 0) {
@@ -242,6 +290,12 @@ int main(int argc, char** argv) {
             if (!bmw || shown) printf("[cluster] iDrive navigation draws: yielding\n");
             lastBmw = g_bmwResults;
         }
+        // the flag files are read live: a change takes the guidance off the old terminals, the next turn shows it anew
+        if (!clusterOff() != g_toCluster || ((hud || hudOn()) && !g_6wa) != g_toHud) {
+            if (shown && !bmw) hideNav();
+            shown = false;
+            pickTargets(hud);
+        }
         const bool want = !bmw && fresh && (n.status == 1 || n.status == 3) && (demo || aaRunning())
                           && (g_toCluster || g_toHud);
         if (want && !shown) {
@@ -251,8 +305,10 @@ int main(int argc, char** argv) {
                 visible(k6waArea, true); visible(k6waDist, true); visible(k6waUnit, true);
                 cur6waBuf = k6waDrawB;
             } else {
-                visible(kOther, false); clearInst(kDraw);
-                visible(kLanesAlt, false); clearInst(kLanes);
+                // the second plane and lane buffers are hidden on the cluster only: on the HUD they are the iDrive
+                // navigation's double buffers, which it swaps itself
+                { Only c(true); visible(kOther, false); visible(kLanesAlt, false); }
+                clearInst(kDraw); clearInst(kLanes);
                 visible(kArea, true); visible(kDraw, true); visible(kLanes, true);
                 visible(kStreet, true); visible(kDist, true); visible(kUnit, true);
             }
@@ -285,11 +341,10 @@ int main(int argc, char** argv) {
                 if (big != drawn || ang != drawnAngle || n.lanes != drawnLanes || n.exits != drawnExits) {
                     printf("[cluster] big arrow: type %d (%lld m), next: type %d '%s'\n", big, n.dist, n.type2,
                            n.road2.c_str());
-                    clearInst(kDraw); g_item = 0x80;
-                    colour(kDraw, kColour); lineWidth(kDraw, kLine);
                     std::vector<Lane> lanes = parseLanes(n.lanes);
                     g_dy = 0;                                 // lanes have their own strip
-                    drawManeuver(big, n.hasAngle, n.angle, n.exits);
+                    if (g_toCluster) { Only c(true); arrowPass(big, n, kColour, false); }
+                    if (g_toHud) { Only h(false); arrowPass(big, n, (uint8_t)hudColour(), true); }
                     if (n.lanes != drawnLanes) {
                         if (!lanes.empty()) { printf("[cluster] lanes %s\n", n.lanes.c_str()); drawLanes(lanes); }
                         else clearInst(kLanes);
@@ -298,7 +353,7 @@ int main(int argc, char** argv) {
                 }
                 // top line: street and distance of the current step
                 const bool u16 = utf16Text();
-                std::string street = fitStreet(u16 ? n.road : toIso(n.road));
+                std::string street = fitStreet(u16 ? n.road : toIso(n.road), u16);
                 std::string dist = n.distText;
                 // the big distance font has no comma ("5,4" shows as "5 4"), the point works
                 for (size_t i = 0; i < dist.size(); ++i) if (dist[i] == ',') dist[i] = '.';
@@ -311,17 +366,19 @@ int main(int argc, char** argv) {
                 char key[32]; snprintf(key, sizeof(key), "%s|%d", sh.c_str(), n.speedLimit);
                 if (key != shownShield) {
                     // the shield bitmap is sized for the cluster RoadIcon area; the HUD strip differs, so skip it there
-                    bool hudSave = g_toHud; g_toHud = false;
+                    Only c(true);
                     if (!sh.empty() || n.speedLimit > 0) {
                         std::vector<uint8_t> rle = rle32(topLine(sh, n.speedLimit));
                         printf("[cluster] top-line picture %s (%u bytes)\n", key, (unsigned)rle.size());
                         addBitmap(kIconA, rle); addBitmap(kIconB, rle);
                         visible(kIconA, true); visible(kIconB, true);
                     } else { visible(kIconA, false); visible(kIconB, false); }
-                    g_toHud = hudSave;
                     shownShield = key;
                 }
-                if (!sh.empty()) street = fitStreet(u16 ? withoutShield(n.road, sh) : toIso(withoutShield(n.road, sh)));
+                if (!sh.empty()) {
+                    const std::string bare = withoutShield(n.road, sh);
+                    street = fitStreet(u16 ? bare : toIso(bare), u16);
+                }
                 if (street != shownStreet) { text(kStreet, street, u16); shownStreet = street; }
                 if (dist != shownDist) { text(kDist, dist); shownDist = dist; }
                 if (unit != shownUnit) { text(kUnit, unit); shownUnit = unit; }
@@ -336,32 +393,13 @@ int main(int argc, char** argv) {
         if (!want && shown) {
             if (!bmw) {
                 printf("[cluster] hide\n");
-                if (g_6wa) {
-                    visible(k6waDist, false); visible(k6waUnit, false);
-                    clearInst(k6waDrawA); clearInst(k6waDrawB);
-                    visible(k6waArea, false);
-                } else {
-                    clearInst(kDraw); text(kStreet, ""); text(kDist, ""); text(kUnit, "");
-                    visible(kIconA, false); visible(kIconB, false); clearInst(kLanes); visible(kLanes, false);
-                    visible(kBar, false); hideArea();
-                }
+                hideNav();
             } else printf("[cluster] handing the cluster to the iDrive navigation\n");
             shown = false;
         }
         usleep(250000);
     }
-    if (shown && !(nowMs() < g_bmwUntil)) {
-        if (g_6wa) {
-            visible(k6waDist, false); visible(k6waUnit, false);
-            clearInst(k6waDrawA); clearInst(k6waDrawB);
-            visible(k6waArea, false);
-        } else {
-            clearInst(kDraw); text(kStreet, ""); text(kDist, ""); text(kUnit, ""); visible(kIconA, false);
-            visible(kIconB, false);
-            clearInst(kLanes); visible(kLanes, false); visible(kBar, false); hideArea();
-        }
-        usleep(300000);
-    }
+    if (shown && !(nowMs() < g_bmwUntil)) { hideNav(); usleep(300000); }
     printf("[cluster] end\n");
     fflush(stdout);
     _exit(0);

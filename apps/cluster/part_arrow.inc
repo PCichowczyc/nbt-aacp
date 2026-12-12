@@ -9,7 +9,14 @@ const double kPi = 3.14159265358979;
 const double kHalf = 10;                             // half shaft width
 struct V { double x, y; };
 V norm(V a) { double l = sqrt(a.x * a.x + a.y * a.y); V r = { l > 0 ? a.x / l : 0, l > 0 ? a.y / l : 0 }; return r; }
-Pt P(double x, double y) { Pt p; p.x = (int)floor(x + 0.5); p.y = (int)floor(y + 0.5); return p; }
+bool g_hudArrow = false;                             // true while the HUD maneuver arrow is drawn
+double g_hudScale = 1.0, g_hudOx = 0.0, g_hudOy = 0.0;   // HUD arrow fit, from the hud-geom flag
+const double kHudCx = 116.0, kHudCy = 120.0;
+Pt P(double x, double y) {
+    if (g_hudArrow) { x = kHudCx + (x - kHudCx) * g_hudScale + g_hudOx;
+                      y = kHudCy + (y - kHudCy) * g_hudScale + g_hudOy; }
+    Pt p; p.x = (int)floor(x + 0.5); p.y = (int)floor(y + 0.5); return p;
+}
 // path: centre line from the car to the base of the arrow head, which continues the last segment
 void arrowOutline(const std::vector<V>& path, double half = kHalf, double headLen = 28, double headHalf = 25,
                   int type = 2) {

@@ -48,19 +48,29 @@ std::string unitText(int u) {
         case 7: return "yd"; default: return "";
     }
 }
-std::string fitStreet(const std::string& isoIn) {  // the field shows about 15 characters and cuts on the left
-    std::string iso = isoIn;
-    const char* longForms[] = { "stra\xDF" "e", "Stra\xDF" "e", "strasse", "Strasse" };
-    for (int i = 0; i < 4; ++i) {                    // "...straße" becomes "...str."
-        size_t p = iso.find(longForms[i]);
-        if (p != std::string::npos) iso.replace(p, strlen(longForms[i]), i % 2 ? "Str." : "str.");
+// byte offset of character k (UTF-8 counts lead bytes only), or the length when the text is shorter
+size_t charAt(const std::string& s, size_t k, bool utf8) {
+    if (!utf8) return k < s.size() ? k : s.size();
+    size_t n = 0;
+    for (size_t i = 0; i < s.size(); ++i)
+        if (((unsigned char)s[i] & 0xC0) != 0x80) { if (n == k) return i; ++n; }
+    return s.size();
+}
+// the field shows about 15 characters and cuts on the left; utf8: the UTF-16 path, which is measured in characters
+std::string fitStreet(const std::string& in, bool utf8 = false) {
+    std::string s = in;
+    const char* longForms[] = { "stra\xDF" "e", "Stra\xDF" "e", "strasse", "Strasse", "stra\xC3\x9F" "e",
+                                "Stra\xC3\x9F" "e" };
+    for (int i = 0; i < 6; ++i) {                    // "...straße" becomes "...str."
+        size_t p = s.find(longForms[i]);
+        if (p != std::string::npos) s.replace(p, strlen(longForms[i]), i % 2 ? "Str." : "str.");
     }
-    if (iso.size() <= 15) return iso;
-    if (iso.compare(0, 9, "Richtung ") == 0) iso.erase(0, 9);   // "Richtung Rhönstr." becomes "Rhönstr."
-    if (iso.size() <= 15) return iso;
-    size_t cut = iso.rfind(' ', 15);                 // whole words only
-    if (cut == std::string::npos || cut < 6) cut = 14;
-    std::string r = iso.substr(0, cut);
+    if (charAt(s, 15, utf8) == s.size()) return s;
+    if (s.compare(0, 9, "Richtung ") == 0) s.erase(0, 9);   // "Richtung Rhönstr." becomes "Rhönstr."
+    if (charAt(s, 15, utf8) == s.size()) return s;
+    size_t cut = s.rfind(' ', charAt(s, 15, utf8));  // whole words only
+    if (cut == std::string::npos || cut < charAt(s, 6, utf8)) cut = charAt(s, 14, utf8);
+    std::string r = s.substr(0, cut);
     while (!r.empty() && (r[r.size() - 1] == ' ' || r[r.size() - 1] == '-')) r.erase(r.size() - 1);
     return r;
 }
