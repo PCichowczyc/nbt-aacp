@@ -94,6 +94,8 @@ Settings, page 40:
   returning to CarPlay / Android Auto if it was playing when the driver left.
 - [x] Hold BACK button to open CarPlay / Android Auto (`hold-back-off`; also without a session).
 - [ ] Display Trip / Vehicle overlay (`panel-at-start`; also switches on / off at once).
+- [ ] Show navigation on the head-up display (1123 / 1122, `hud`): nbt_cluster draws the phone's turn arrows on the
+  HUD, switched at once (nbt_cluster always runs and reads `hud` and `cluster-off` live).
 
 Advanced, page 42. The rows that open a page come first, then the checkboxes, Android Auto DPI and Reboot last. The
 pages they open repeat the row's question in grey. A grey note ("* = after a reboot") is the last entry.

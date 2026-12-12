@@ -15,14 +15,14 @@ const unsigned kFavFirstButton=845;   // greyed out while Bluetooth is kept
 enum AA_HIDDEN Flag { kFlagGate, kFlagSplit, kFlagBackOff, kFlagPanelAuto, kFlagLarge, kFlagSw, kFlag30, kFlagFps,
             kFlagNoVolume, kFlagDebug, kFlagRestoreSource, kFlagAltOverlay, kFlagRounded, kFlagBtOn, kFlagTelCp,
             kFlagFavFirst, kFlagNavPhone, kFlagBmwFav8, kFlagResumeOff, kFlagVoiceOff, kFlagMediaPhone,
-            kFlagSessionLogs, kFlagResumeBackOff, kFlagPromptsMute, kFlagAudioResample, kFlags };
+            kFlagSessionLogs, kFlagResumeBackOff, kFlagPromptsMute, kFlagAudioResample, kFlagHud, kFlags };
 const char* const kFlagFile[kFlags]={"gate-on","split800","hold-back-off","panel-at-start",
                                      "decoder.panelsize","decoder.sw",
                                      "decoder.30fps","decoder.showfps","decoder.novolume","decoder.debuginteraction",
                                      "restore-source-off","decoder.altoverlay","carplay.rounded","maintain-bt-on",
                                      "tel-to-carplay","favourites-first","nav-to-phone","bmw-to-fav8","resume-off",
                                      "voice-off","media-to-phone","session-logs","resume-back-off",
-                                     "prompts-mute","audio-resample"};
+                                     "prompts-mute","audio-resample","hud"};
 // old setting files that "Reset values" also removes (README.md, Old setting files)
 const char* const kOldFlags[]={"anamorph","center800","classic","decoder.hw","start-at-boot.off","nav-off",
                                "maintain-bt-off",
@@ -37,7 +37,8 @@ const Box kBoxes[]={{702,790,kFlagGate,false},{711,792,kFlagSplit,false},{712,79
                     {739,782,kFlagFavFirst,true},{740,783,kFlagNavPhone,true},{741,784,kFlagBmwFav8,true},
                     {903,904,kFlagResumeOff,false},{906,907,kFlagVoiceOff,false},{996,997,kFlagMediaPhone,true},
                     {1092,1093,kFlagSessionLogs,true},{1108,1109,kFlagResumeBackOff,false},
-                    {1115,1116,kFlagPromptsMute,true},{1118,1119,kFlagAudioResample,false}};
+                    {1115,1116,kFlagPromptsMute,true},{1118,1119,kFlagAudioResample,false},
+                    {1121,1122,kFlagHud,true}};
 const int kBoxCount=sizeof(kBoxes)/sizeof(kBoxes[0]);
 // a selection row of Advanced and its page of radiobuttons (README.md, Selection pages)
 struct AA_HIDDEN Choice { const char* file; const char* name; int n, def;
