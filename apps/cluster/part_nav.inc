@@ -68,6 +68,8 @@ std::string fitStreet(const std::string& in, bool utf8 = false) {
     }
     if (charAt(s, 15, utf8) == s.size()) return s;
     if (s.compare(0, 9, "Richtung ") == 0) s.erase(0, 9);   // "Richtung Rhönstr." becomes "Rhönstr."
+    const size_t colon = s.find(": ");               // "w kierunku: Mińska" becomes "Mińska"
+    if (colon != std::string::npos && colon < 16) s.erase(0, colon + 2);
     if (charAt(s, 15, utf8) == s.size()) return s;
     size_t cut = s.rfind(' ', charAt(s, 15, utf8));  // whole words only
     if (cut == std::string::npos || cut < charAt(s, 6, utf8)) cut = charAt(s, 14, utf8);
