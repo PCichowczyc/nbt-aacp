@@ -87,6 +87,10 @@ void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
                  macroApp,curApp,returnToHold?1:0);
         plog(msg,0);
     }
+    // iDrive's own close always runs: skipped, iDrive still counts the parking screen as open (README.md, Parking
+    // and other macro apps)
+    if(g_oeOrigActivateMacroApp)
+        ((void(*)(void*,int,bool))g_oeOrigActivateMacroApp)(self,macroApp,open);
     if(returnToHold){
         pthread_mutex_lock(&g_oeMu);
         oeEnsureDeferredLocked();
@@ -105,12 +109,9 @@ void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
             if(sm){
                 const unsigned long smVt=*(unsigned int*)sm;
                 ((void(*)(void*,unsigned long))(*(unsigned int*)(smVt+52)))(sm,holdId);
-                plog("oe hook: PDC close -> switched directly to hold HmiId",(int)holdId);
-                return;
+                plog("oe hook: PDC closed by iDrive -> switched to hold HmiId",(int)holdId);
             }
         }
     }
-    if(g_oeOrigActivateMacroApp)
-        ((void(*)(void*,int,bool))g_oeOrigActivateMacroApp)(self,macroApp,open);
 }
 }

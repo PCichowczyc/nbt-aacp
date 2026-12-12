@@ -496,6 +496,10 @@ and `onAudioSourceDisconnected`).
 page (CarPlay / Android Auto) was on screen when PDC, SideView or NightVision opened, closing it always returns directly
 to the hold page whatever audio source is active. All other screens keep the stock BMW behaviour.
 
+iDrive's own close always runs first and the switch to the hold page follows it. Until 2026-12-12 the switch replaced
+the close: iDrive then still counted the parking screen as open, `sensors.PDCStatus` stayed 1 for minutes (the picture
+kept hidden, "Device connected" on the hold page) and the next reverse did not bring the camera up (car, F11).
+
 On close (`open == false`), `CMacroKeysController` already verifies that PDC is active (`curApp == 10` or state
 0x8cab) before it calls `activateMacroApplication`, and `curApp` is not always 10 when state 0x8cab is active, so the
 close is not gated on `inMacro`.
