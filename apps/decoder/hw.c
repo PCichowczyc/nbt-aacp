@@ -17,7 +17,7 @@ struct hw_decoder g_hw;
 
 /* hardware decoding failed for good: tell native_service (no --hw for the next sessions) and end; switching to the
  * CPU in the middle of a stream would need a new car stream */
-static void hw_give_up(const char* why)
+void hw_give_up(const char* why)
 {
     decoder_say("hw: %s, giving up: decoder.hwfail written, the next session decodes on the CPU", why);
     const int fd = open("decoder.hwfail", O_WRONLY | O_CREAT | O_TRUNC, 0644);

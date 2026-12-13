@@ -62,10 +62,10 @@ static int car_reconfigure_hw(int w, int h, int pic_w, int pic_h)
     *seq_slot = saved_seq;
     if (r < 0) {
         decoder_say("hw: VideoConfigure reconfigure %dx%d -> %dx%d failed 0x%08x", g_car.w, g_car.h, w, h, r);
-        g_car.ready = 0;
-        g_hw.active = 0;
-        display_resume();
+        /* give up as on failed pictures, the stream still ready so car_close hands it back: marked not ready, it stayed
+         * open while the next SPS opened a second stream of the same id (valinet ghreyy59 e4695c0) */
         ui_unlock(ui);
+        hw_give_up("VideoConfigure failed for the new stream size");
         return -1;
     }
     sub_mixer(w, h, g_car.buf_w, g_car.out_h);
