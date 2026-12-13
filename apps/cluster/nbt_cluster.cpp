@@ -49,18 +49,25 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
         for (size_t i = 0; i < m.len && i < 24; ++i) o += snprintf(hex + o, sizeof(hex) - o, "%02X ", m.data[i]);
         printf("[bmp] answer fkt %03X op %X tx %u len %u: %s\n", m.fkt, m.op, m.txType, (unsigned)m.len, hex);
     }
+    const bool tracing = m.fblock == kFb && m.src == kKombi && (m.fkt == 0x210 || m.fkt == 0x227)
+                         && access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-trace", F_OK) == 0;
+    if (tracing && m.op != 0xD)   // a text the HUD refused or could not take
+        printf("[cluster] %lld ms: HUD answer op %X to fkt %03X inst %u\n", nowMs(), m.op, m.fkt, (unsigned)m.inst);
     if (m.fblock != kFb || m.src != kKombi || m.op != 0xD) return;
     const long long t = nowMs();
     bool ours = false;
+    long long sentAt = 0;
     pthread_mutex_lock(&g_mx);
     for (unsigned i = 0; i < 128 && !ours; ++i) {
         Pending& p = g_pend[i];
         if (!p.used && p.fkt == m.fkt && p.term == m.inst && t - p.t < 8000
             && (m.len < 2 || (m.data[0] == p.inst0 && m.data[1] == p.inst1))) {
-            p.used = true; ours = true;
+            p.used = true; ours = true; sentAt = p.t;
         }
     }
     pthread_mutex_unlock(&g_mx);
+    if (tracing && ours)          // when the HUD confirmed our text: tells a slow bus from a slow display
+        printf("[cluster] %lld ms: HUD took fkt %03X inst %u after %lld ms\n", t, m.fkt, (unsigned)m.inst, t - sentAt);
     if (!ours) {
         // the iDrive navigation draws in bursts; only several foreign drawing results within 3 s count, because single
         // stray results made us yield wrongly
