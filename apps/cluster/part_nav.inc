@@ -67,8 +67,8 @@ void replaceAll(std::string& s, const char* a, const char* b) {
     const size_t la = strlen(a), lb = strlen(b);
     for (size_t p = s.find(a); p != std::string::npos; p = s.find(a, p + lb)) s.replace(p, la, b);
 }
-// a Polish street or place name (UTF-8, from the phone) made shorter before it is cut: common words abbreviated, a
-// leading road number and given names left out, so "DW631 al. Jerzego Waszyngtona" becomes "al. Waszyngtona"
+// a Polish street name (UTF-8) shortened before it is cut: common words abbreviated, given names and then the street
+// type left out, a leading road number kept: "DW631 al. Jerzego Waszyngtona" becomes "DW631 Waszyngtona"
 std::string shortenStreet(const std::string& in, size_t max) {
     std::string s = in;
     if (chars(s) <= max) return s;
@@ -83,20 +83,22 @@ std::string shortenStreet(const std::string& in, size_t max) {
     size_t i = 0, j;                                 // "DW631 ", "DK2 ", "S8 ", "A2 " before a name
     while (i < s.size() && i < 2 && isupper((unsigned char)s[i])) ++i;
     for (j = i; j < s.size() && isdigit((unsigned char)s[j]); ++j) {}
-    if (i > 0 && j > i && j + 1 < s.size() && s[j] == ' ') s.erase(0, j + 1);
+    std::string road;
+    if (i > 0 && j > i && j + 1 < s.size() && s[j] == ' ') { road = s.substr(0, j + 1); s.erase(0, j + 1); }
     static const char* const types[] = { "al. ", "pl. ", "os. ", "rondo ", "Rondo ", "gen. ", "ks. " };
     std::string type;
     for (size_t k = 0; k < sizeof(types) / sizeof(types[0]); ++k)
         if (s.compare(0, strlen(types[k]), types[k]) == 0) { type = types[k]; s.erase(0, type.size()); break; }
     // given names in the genitive ("Jerzego ") before the surname
-    for (size_t sp = s.find(' '); chars(type + s) > max && sp != std::string::npos && sp >= 3 &&
+    for (size_t sp = s.find(' '); chars(road + type + s) > max && sp != std::string::npos && sp >= 3 &&
                                   s.compare(sp - 3, 3, "ego") == 0; sp = s.find(' '))
         s.erase(0, sp + 1);
-    return type + s;
+    if (!road.empty() && chars(road + type + s) > max) type.clear();
+    return road + type + s;
 }
-// the field shows about max characters (street-len, 15 by default) and cuts on the left; utf8: the UTF-16 path, which
+// the field shows about max characters (street-len, 14 by default) and cuts the rest; utf8: the UTF-16 path, which
 // is measured in characters; a text still too long ends in "..."
-std::string fitStreet(const std::string& in, bool utf8 = false, size_t max = 15) {
+std::string fitStreet(const std::string& in, bool utf8 = false, size_t max = 14) {
     std::string s = in;
     const char* longForms[] = { "stra\xDF" "e", "Stra\xDF" "e", "strasse", "Strasse", "stra\xC3\x9F" "e",
                                 "Stra\xC3\x9F" "e" };

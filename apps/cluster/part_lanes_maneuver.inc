@@ -42,7 +42,7 @@ void drawLanes(const std::vector<Lane>& lanes) {
 // the finish: a short pole and a chequered flag, three squares by two
 void destination() {
     const double x0 = 106, y0 = Y(92), q = 12, qy = 12 * 0.75 * kStretch;
-    std::vector<Pt> pole; pole.push_back(P(104, Y(150))); pole.push_back(P(104, y0 - 2)); stroke(pole, 2.5);
+    std::vector<Pt> pole; pole.push_back(P(104, Y(150))); pole.push_back(P(104, y0 - 2)); stroke(pole, 1.8);
     for (int r = 0; r < 2; ++r)
         for (int k = 0; k < 3; ++k) {
             if ((r + k) % 2) continue;
@@ -52,23 +52,23 @@ void destination() {
             polyline(sq, 3);
         }
     std::vector<Pt> frame; frame.push_back(P(x0, y0)); frame.push_back(P(x0 + 3 * q, y0));
-    frame.push_back(P(x0 + 3 * q, y0 + 2 * qy)); frame.push_back(P(x0, y0 + 2 * qy)); stroke(frame, 1.2);
+    frame.push_back(P(x0 + 3 * q, y0 + 2 * qy)); frame.push_back(P(x0, y0 + 2 * qy)); stroke(frame, 0.8);
 }
 const double* strokes(char c, int& n);               // the DIN road-sign figures (part_picture.inc)
-// the exit number beside the roundabout, on the side away from the exit, in the road-sign figures (a 1 with its flag)
-void exitDigit(V c, int d, double exitDeg) {
+// the exit number at the roundabout's lower right, always there, below where a right exit leaves, in the road-sign
+// figures (a 1 with its flag)
+void exitDigit(V c, int d) {
     if (d < 1 || d > 9) return;
     int n = 0; const double* p = strokes((char)('0' + d), n);
     if (!p) return;
-    const double sc = 2.6, w = 4 * sc, h = 8 * sc * kStretch * 0.75;
-    const double side = sin(exitDeg * kPi / 180) > 0.2 ? -1 : 1;   // exit to the right: the number on the left
-    const double x0 = c.x + side * (kRing + 14 + w / 2) - w / 2, y0 = c.y + kRing * kStretch * 0.35 - h / 2;
+    const double sc = 3.0, h = 8 * sc * (g_hudArrow ? 1.0 : kStretch * 0.75);
+    const double x0 = c.x + kRing + 4, y0 = c.y + kRing + 4 - h / 2;
     if (!g_hudArrow) lineWidth(kDraw, 2);
     for (int i = 0; i + 1 < n; ++i) {
         if (p[2 * i] < 0 || p[2 * i + 2] < 0) continue;
         std::vector<Pt> l; l.push_back(P(x0 + p[2 * i] * sc, y0 + p[2 * i + 1] * h / 8));
         l.push_back(P(x0 + p[2 * i + 2] * sc, y0 + p[2 * i + 3] * h / 8));
-        stroke(l, 1.8);
+        stroke(l, 1.1);
     }
     if (!g_hudArrow) lineWidth(kDraw, kLine);
 }
@@ -92,8 +92,7 @@ void drawManeuver(int type, bool hasAngle, long long angle, const std::string& e
                 exitDeg = hasAngle ? (double)angle - 180.0 : 0.0;
                 dir = 1;
             }
-            roundabout(exitDeg, dir, exits);
-            exitDigit(V{116, Y(116)}, exitNo, exitDeg);
+            exitDigit(roundabout(exitDeg, dir, exits), exitNo);
             break;
         }
         case 39: case 40: case 41: case 42: destination(); break;

@@ -106,12 +106,12 @@ static bool utf16Text(const std::string& road) {
     if (access((std::string(rt) + "cluster-latin").c_str(), F_OK) == 0) return false;
     return access((std::string(rt) + "cluster-utf16").c_str(), F_OK) == 0 || needsUtf16(road);
 }
-// the street field's characters: the file "street-len" (8 to 40), else 15; read live
+// the street field's characters: the file "street-len" (8 to 40), else 14 (the HUD showed 14 digits); read live
 static size_t streetLen() {
     FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/street-len", "r");
-    if (!f) return 15;
-    int v = 15;
-    if (fscanf(f, "%d", &v) != 1) v = 15;
+    if (!f) return 14;
+    int v = 14;
+    if (fscanf(f, "%d", &v) != 1) v = 14;
     fclose(f);
     return v < 8 ? 8 : v > 40 ? 40 : (size_t)v;
 }
