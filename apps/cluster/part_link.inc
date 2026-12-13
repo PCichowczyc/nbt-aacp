@@ -52,6 +52,7 @@ void expect(uint16_t fkt, uint8_t term, const std::vector<uint8_t>& data) {
     p.t = nowMs(); p.used = false;
     pthread_mutex_unlock(&g_mx);
 }
+uint32_t g_hudTx = 4;                                // the HUD's transmission type, the file hud-tx (tests)
 void send(uint16_t fkt, const std::vector<uint8_t>& data, uint32_t tx = 4) {
     nbt::most::Msg m;
     // HUDTerminal: transmission type 4, TXControl 0, as the NBT sets it
@@ -61,7 +62,10 @@ void send(uint16_t fkt, const std::vector<uint8_t>& data, uint32_t tx = 4) {
     m.data = data;
     // a few ms between commands, like the NBT's own bursts
     if (g_toCluster) { expect(fkt, 0, data); m.inst = 0; g_most.send(m); usleep(15000); }
-    if (g_toHud) { expect(fkt, 2, data); m.inst = 2; g_most.send(m); usleep(15000); }
+    if (g_toHud) {
+        if (tx == 4) m.txType = g_hudTx;
+        expect(fkt, 2, data); m.inst = 2; g_most.send(m); usleep(15000);
+    }
 }
 // results of the cluster reach us on the tap; one that matches none of our commands of the last 8 s means the iDrive
 // navigation draws. g_bench*: the answer to the bitmap that --bench sent

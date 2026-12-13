@@ -321,6 +321,12 @@ int main(int argc, char** argv) {
             }
         } else haveNav = readNav(n);
         static int tracedSeq = -1;
+        if (haveNav && n.seq != tracedSeq) {   // hud-tx: try another transmission type without a rebuild
+            FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-tx", "r");
+            unsigned v = 4;
+            if (f) { if (fscanf(f, "%u", &v) != 1 || v > 4) v = 4; fclose(f); }
+            if (v != g_hudTx) { printf("[cluster] HUD transmission type %u\n", v); g_hudTx = v; }
+        }
         if (haveNav && n.seq != tracedSeq && traceOn())
             printf("[cluster] %lld ms: nav.state seq %d, %lld m '%s'\n", t, n.seq, n.dist, n.distText.c_str());
         if (haveNav) tracedSeq = n.seq;
