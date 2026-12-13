@@ -32,7 +32,6 @@ AA_HIDDEN void pdcDismissed(bool on);
 AA_HIDDEN bool pdcIsDismissed();
 AA_HIDDEN void pdcOn();
 AA_HIDDEN void pdcGear(const char* text);
-AA_HIDDEN void pdcReopenTick();   // TargetPoll: the parking screen opened again in reverse
 AA_HIDDEN bool onCallInfo(void*,const bmw::BasicString<unsigned short>& v);
 // trip computer box: CDS values go to /fs/ram3/nbt-aa-trip, one line "name json" each (README.md, Trip computer box)
 const char* const kTripNames[]={"driving.averageConsumption","driving.averageSpeed","sensors.fuel",

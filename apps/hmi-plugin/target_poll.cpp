@@ -108,7 +108,6 @@ void TargetPoll::run() {
     oeSyncRowLabel(g_phoneKind);
     tpTitle(*this);
     tpParkingReturn(e,running);
-    pdcReopenTick();
     callPoll(e,running);
     tpPowerChange(e,running);
     tpShowRequest(e,running);
