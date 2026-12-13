@@ -100,6 +100,7 @@ void uTurn(bool left) {
     arrowOutline(p);
 }
 const double kRing = 29;                             // the roundabout's radius
+int g_fill = 0, g_halo = -1;                         // the HUD arrow's colour, its outline's (hud-halo), -1 = none
 // the HUD shows the plane flat: no perspective stretch there, or the ring comes out oval
 V atR(V o, double angDeg, double len) { return g_hudArrow ? at(o, angDeg, len) : atS(o, angDeg, len); }
 // a closed circle of radius r: a filled band of half width w on the HUD, else an outline; w = 0 fills the disc
@@ -136,6 +137,9 @@ V roundabout(double exitDeg, int dir, const std::string& others = "") {
     for (double t = 0; t < sweep; t += 15) path.push_back(atR(c, 180.0 + dir * t, kRing));
     path.push_back(atR(c, exitDeg, kRing));
     path.push_back(atR(c, exitDeg, kRing + 14));
+    if (g_hudArrow && g_halo >= 0) {                 // the outline: a wider arrow in its colour, the arrow over it
+        colour(kDraw, (uint8_t)g_halo); arrowOutline(path, 8, 19, 16); colour(kDraw, (uint8_t)g_fill);
+    }
     arrowOutline(path, 5.5, 15, 12);
     return c;
 }

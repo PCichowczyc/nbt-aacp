@@ -128,6 +128,13 @@ static int hudColour() {
     int v = kHudColour; if (fscanf(f, "%d", &v) != 1) v = kHudColour; fclose(f);
     return v;
 }
+// the roundabout arrow's outline colour on the HUD, from the file "hud-halo" (a palette index), -1 = no outline
+static int hudHalo() {
+    FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-halo", "r");
+    if (!f) return -1;
+    int v = -1; if (fscanf(f, "%d", &v) != 1) v = -1; fclose(f);
+    return v >= 0 && v < 256 ? v : -1;
+}
 // HUD arrow fit (scale offsetX offsetY) from the file "hud-geom", for tuning the plane without a rebuild.
 static void loadHudGeom() {
     FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-geom", "r");
@@ -165,7 +172,7 @@ void arrowPass(int big, const Nav& n, uint8_t colourIdx, bool hudFit) {
     g_inst = kDraw; g_item = 0x80;
     if (hudFit) visible(kDraw, false);               // the HUD shows each polygon as it comes: the picture whole
     clearInst(kDraw); colour(kDraw, colourIdx); lineWidth(kDraw, hudFit ? 0 : kLine);
-    g_hudArrow = hudFit;
+    g_hudArrow = hudFit; g_fill = colourIdx; g_halo = hudFit ? hudHalo() : -1;
     drawManeuver(big, n.hasAngle, n.angle, n.exits, n.exitNo);
     g_hudArrow = false;
     if (hudFit) visible(kDraw, true);
