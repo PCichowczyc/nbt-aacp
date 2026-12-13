@@ -39,19 +39,36 @@ void drawLanes(const std::vector<Lane>& lanes) {
         smallArrow(x0 + i * step, ang[sh], sh == 8, sh == 9, lanes[i].take);
     }
     g_inst = kDraw;}
-// the exit number as a seven-segment digit in the middle of the roundabout
-void exitDigit(V c, int d) {
-    static const unsigned char seg[10] = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };   // bits a..g
+// the finish: a short pole and a chequered flag, three squares by two
+void destination() {
+    const double x0 = 106, y0 = Y(92), q = 12, qy = 12 * 0.75 * kStretch;
+    std::vector<Pt> pole; pole.push_back(P(104, Y(150))); pole.push_back(P(104, y0 - 2)); stroke(pole, 2.5);
+    for (int r = 0; r < 2; ++r)
+        for (int k = 0; k < 3; ++k) {
+            if ((r + k) % 2) continue;
+            std::vector<Pt> sq;
+            sq.push_back(P(x0 + k * q, y0 + r * qy)); sq.push_back(P(x0 + (k + 1) * q, y0 + r * qy));
+            sq.push_back(P(x0 + (k + 1) * q, y0 + (r + 1) * qy)); sq.push_back(P(x0 + k * q, y0 + (r + 1) * qy));
+            polyline(sq, 3);
+        }
+    std::vector<Pt> frame; frame.push_back(P(x0, y0)); frame.push_back(P(x0 + 3 * q, y0));
+    frame.push_back(P(x0 + 3 * q, y0 + 2 * qy)); frame.push_back(P(x0, y0 + 2 * qy)); stroke(frame, 1.2);
+}
+const double* strokes(char c, int& n);               // the DIN road-sign figures (part_picture.inc)
+// the exit number beside the roundabout, on the side away from the exit, in the road-sign figures (a 1 with its flag)
+void exitDigit(V c, int d, double exitDeg) {
     if (d < 1 || d > 9) return;
-    const double w = 5, h = 7 * kStretch;
-    const V tl = { c.x - w, c.y - h }, tr = { c.x + w, c.y - h }, ml = { c.x - w, c.y }, mr = { c.x + w, c.y },
-            bl = { c.x - w, c.y + h }, br = { c.x + w, c.y + h };
-    const V ends[7][2] = { { tl, tr }, { tr, mr }, { mr, br }, { bl, br }, { ml, bl }, { tl, ml }, { ml, mr } };
+    int n = 0; const double* p = strokes((char)('0' + d), n);
+    if (!p) return;
+    const double sc = 2.6, w = 4 * sc, h = 8 * sc * kStretch * 0.75;
+    const double side = sin(exitDeg * kPi / 180) > 0.2 ? -1 : 1;   // exit to the right: the number on the left
+    const double x0 = c.x + side * (kRing + 14 + w / 2) - w / 2, y0 = c.y + kRing * kStretch * 0.35 - h / 2;
     if (!g_hudArrow) lineWidth(kDraw, 2);
-    for (int s = 0; s < 7; ++s) {
-        if (!((seg[d] >> s) & 1)) continue;
-        std::vector<Pt> l; l.push_back(P(ends[s][0].x, ends[s][0].y)); l.push_back(P(ends[s][1].x, ends[s][1].y));
-        stroke(l, 1.5);
+    for (int i = 0; i + 1 < n; ++i) {
+        if (p[2 * i] < 0 || p[2 * i + 2] < 0) continue;
+        std::vector<Pt> l; l.push_back(P(x0 + p[2 * i] * sc, y0 + p[2 * i + 1] * h / 8));
+        l.push_back(P(x0 + p[2 * i + 2] * sc, y0 + p[2 * i + 3] * h / 8));
+        stroke(l, 1.8);
     }
     if (!g_hudArrow) lineWidth(kDraw, kLine);
 }
@@ -70,9 +87,13 @@ void drawManeuver(int type, bool hasAngle, long long angle, const std::string& e
         case 29: case 30: case 31: case 32: case 33: case 34: case 35: case 43: case 44: case 45: case 46: {
             // counter-clockwise (right-hand traffic) roundabouts: exit angle counted counter-clockwise from the entry
             double exitDeg = hasAngle ? 180.0 - (double)angle : 0.0;
-            if (type == 32 || type == 33 || type == 43 || type == 44) exitDeg = hasAngle ? (double)angle - 180.0 : 0.0;
-            roundabout(exitDeg, exits);
-            exitDigit(V{116, Y(116)}, exitNo);
+            int dir = -1;
+            if (type == 32 || type == 33 || type == 43 || type == 44) {
+                exitDeg = hasAngle ? (double)angle - 180.0 : 0.0;
+                dir = 1;
+            }
+            roundabout(exitDeg, dir, exits);
+            exitDigit(V{116, Y(116)}, exitNo, exitDeg);
             break;
         }
         case 39: case 40: case 41: case 42: destination(); break;

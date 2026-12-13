@@ -106,6 +106,17 @@ static bool utf16Text(const std::string& road) {
     if (access((std::string(rt) + "cluster-latin").c_str(), F_OK) == 0) return false;
     return access((std::string(rt) + "cluster-utf16").c_str(), F_OK) == 0 || needsUtf16(road);
 }
+// the street field's characters: the file "street-len" (8 to 40), else 15; read live
+static size_t streetLen() {
+    FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/street-len", "r");
+    if (!f) return 15;
+    int v = 15;
+    if (fscanf(f, "%d", &v) != 1) v = 15;
+    fclose(f);
+    return v < 8 ? 8 : v > 40 ? 40 : (size_t)v;
+}
+// the file "cluster-trace": the time of each new nav.state and of each distance sent, to find a lag
+static bool traceOn() { return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-trace", F_OK) == 0; }
 // Opt-in HUD: the file "hud" mirrors Android Auto's turn-by-turn onto the windscreen head-up display 82/02.
 static bool hudOn() {
     return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud", F_OK) == 0;
@@ -293,6 +304,10 @@ int main(int argc, char** argv) {
                 n.exitNo = ty[k] == 29 ? 3 : 0;
             }
         } else haveNav = readNav(n);
+        static int tracedSeq = -1;
+        if (haveNav && n.seq != tracedSeq && traceOn())
+            printf("[cluster] %lld ms: nav.state seq %d, %lld m '%s'\n", t, n.seq, n.dist, n.distText.c_str());
+        if (haveNav) tracedSeq = n.seq;
         // the phone updates the position about every second while it guides
         const bool fresh = haveNav && time(0) - n.mtime < 15;
         const bool bmw = t < g_bmwUntil;
@@ -364,7 +379,9 @@ int main(int argc, char** argv) {
                 }
                 // top line: street and distance of the current step
                 bool u16 = utf16Text(n.road);
-                std::string street = fitStreet(u16 ? n.road : toIso(n.road), u16);
+                const size_t maxLen = streetLen();
+                std::string road = shortenStreet(n.road, maxLen);
+                std::string street = fitStreet(u16 ? road : toIso(road), u16, maxLen);
                 std::string dist = n.distText;
                 // the big distance font has no comma ("5,4" shows as "5 4"), the point works
                 for (size_t i = 0; i < dist.size(); ++i) if (dist[i] == ',') dist[i] = '.';
@@ -389,10 +406,15 @@ int main(int argc, char** argv) {
                 if (!sh.empty()) {
                     const std::string bare = withoutShield(n.road, sh);
                     u16 = utf16Text(bare);
-                    street = fitStreet(u16 ? bare : toIso(bare), u16);
+                    road = shortenStreet(bare, maxLen);
+                    street = fitStreet(u16 ? road : toIso(road), u16, maxLen);
                 }
                 if (street != shownStreet) { text(kStreet, street, u16); shownStreet = street; }
-                if (dist != shownDist) { text(kDist, dist); shownDist = dist; }
+                if (dist != shownDist) {
+                    text(kDist, dist); shownDist = dist;
+                    if (traceOn()) printf("[cluster] %lld ms: distance %s sent (nav.state seq %d)\n", nowMs(),
+                                          dist.c_str(), n.seq);
+                }
                 if (unit != shownUnit) { text(kUnit, unit); shownUnit = unit; }
                 // distance bar only from 1 km on, empty at the maneuver
                 if (n.dist >= 0 && n.dist < kNear) {

@@ -99,39 +99,43 @@ void uTurn(bool left) {
     p.push_back(V{116.0 + s * 22, Y(96)}); p.push_back(V{116.0 + s * 22, Y(132)});
     arrowOutline(p);
 }
-void roundabout(double exitDeg, const std::string& others = "") {
-    V c = { 116, Y(116) };
+const double kRing = 24;                             // the roundabout's radius
+// a closed circle (perspective-stretched) of radius r: a filled band of half width w on the HUD, else an outline;
+// w = 0 fills the whole disc
+void circle(V c, double r, double w) {
     std::vector<Pt> ring;
-    if (g_hudArrow) {                                    // one filled band: outer circle out, inner circle back
-        for (int i = 0; i <= 32; ++i) { V p = atS(c, i * 11.25, 24 + 3.5); ring.push_back(P(p.x, p.y)); }
-        for (int i = 32; i >= 0; --i) { V p = atS(c, i * 11.25, 24 - 3.5); ring.push_back(P(p.x, p.y)); }
+    if (g_hudArrow || w == 0) {
+        for (int i = 0; i <= 48; ++i) { V p = atS(c, i * 7.5, r + w); ring.push_back(P(p.x, p.y)); }
+        if (w > 0) for (int i = 48; i >= 0; --i) { V p = atS(c, i * 7.5, r - w); ring.push_back(P(p.x, p.y)); }
         polyline(ring, 3);
     } else {
-        for (int i = 0; i <= 16; ++i) { V p = atS(c, i * 22.5, 24); ring.push_back(P(p.x, p.y)); }
+        for (int i = 0; i <= 32; ++i) { V p = atS(c, i * 11.25, r); ring.push_back(P(p.x, p.y)); }
         polyline(ring, 2);
     }
-    // the entry: the cluster draws the road's two edges, the HUD one solid leg
-    const double legs = g_hudArrow ? 0 : kHalf, legHalf = g_hudArrow ? 4.5 : 3;
-    std::vector<Pt> inl; inl.push_back(P(116 - legs, Y(172))); inl.push_back(P(116 - legs, Y(116) + 24 * kStretch));
-    stroke(inl, legHalf);
-    std::vector<Pt> inr; inr.push_back(P(116 + legs, Y(172))); inr.push_back(P(116 + legs, Y(116) + 24 * kStretch));
-    if (legs > 0) stroke(inr, legHalf);
+}
+// exitDeg: where the exit leaves the ring (0 = ahead, clockwise); dir: -1 counter-clockwise traffic (right-hand),
+// +1 clockwise. A thin ring with an island, and one arrow from the entry along the ring to the exit and out of it.
+void roundabout(double exitDeg, int dir, const std::string& others = "") {
+    V c = { 116, Y(116) };
+    circle(c, kRing, 1.6);
+    circle(c, 8, 0);
     // the roundabout's other exits (CarPlay, nav.state exits=): short stubs, so the arrow's exit can be counted
     for (size_t i = 0; i < others.size();) {
         const double d = 180.0 - atof(others.c_str() + i);
-        V a = atS(c, d, 24), b = atS(c, d, 34);
-        std::vector<Pt> stub; stub.push_back(P(a.x, a.y)); stub.push_back(P(b.x, b.y)); stroke(stub);
+        V a = atS(c, d, kRing), b = atS(c, d, kRing + 9);
+        std::vector<Pt> stub; stub.push_back(P(a.x, a.y)); stub.push_back(P(b.x, b.y)); stroke(stub, 1.6);
         const size_t e = others.find(',', i);
         if (e == std::string::npos) break;
         i = e + 1;
     }
-    std::vector<V> ex; ex.push_back(atS(c, exitDeg, 24)); ex.push_back(atS(c, exitDeg, 44));
-    arrowOutline(ex);
-}void destination() {
-    std::vector<Pt> pole; pole.push_back(P(104, Y(172))); pole.push_back(P(104, Y(90))); stroke(pole);
-    std::vector<Pt> flag; flag.push_back(P(104, Y(90))); flag.push_back(P(150, Y(102))); flag.push_back(P(104, Y(116)));
-    flag.push_back(P(104, Y(90)));
-    polyline(flag, 3);
+    double sweep = dir < 0 ? 180.0 - exitDeg : exitDeg - 180.0;
+    while (sweep <= 0) sweep += 360.0;
+    while (sweep > 360.0) sweep -= 360.0;
+    std::vector<V> path; path.push_back(V{116, Y(172)});
+    for (double t = 0; t < sweep; t += 10) path.push_back(atS(c, 180.0 + dir * t, kRing));
+    path.push_back(atS(c, exitDeg, kRing));
+    path.push_back(atS(c, exitDeg, kRing + 14));
+    arrowOutline(path, 5.5, 16, 14);
 }
 
 }  // namespace

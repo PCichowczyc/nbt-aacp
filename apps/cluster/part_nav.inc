@@ -6,7 +6,7 @@
 namespace {
 
 struct Nav {
-    int status, type, unit, type2, speedLimit, exitNo; long long angle, dist; bool hasAngle; long mtime;
+    int status, type, unit, type2, speedLimit, exitNo, seq; long long angle, dist; bool hasAngle; long mtime;
     std::string distText, road, road2, lanes, exits;
 };
 bool readNav(Nav& n) {
@@ -14,13 +14,14 @@ bool readNav(Nav& n) {
     if (stat(kNav, &st) != 0) return false;
     FILE* f = fopen(kNav, "r");
     if (!f) return false;
-    n = Nav(); n.status = n.type = n.unit = n.speedLimit = n.exitNo = 0; n.type2 = -1; n.angle = 0; n.dist = -1;
+    n = Nav(); n.status = n.type = n.unit = n.speedLimit = n.exitNo = n.seq = 0; n.type2 = -1; n.angle = 0; n.dist = -1;
     n.hasAngle = false; n.mtime = (long)st.st_mtime;
     char line[300];
     while (fgets(line, sizeof(line), f)) {
         size_t l = strlen(line);
         while (l && (line[l - 1] == '\n' || line[l - 1] == '\r')) line[--l] = 0;
-        if (!strncmp(line, "status=", 7)) n.status = atoi(line + 7);
+        if (!strncmp(line, "seq=", 4)) n.seq = atoi(line + 4);
+        else if (!strncmp(line, "status=", 7)) n.status = atoi(line + 7);
         else if (!strncmp(line, "type=", 5)) n.type = atoi(line + 5);
         else if (!strncmp(line, "angle=", 6)) n.angle = atoll(line + 6);
         else if (!strncmp(line, "has_angle=", 10)) n.hasAngle = atoi(line + 10) != 0;
@@ -57,8 +58,45 @@ size_t charAt(const std::string& s, size_t k, bool utf8) {
         if (((unsigned char)s[i] & 0xC0) != 0x80) { if (n == k) return i; ++n; }
     return s.size();
 }
-// the field shows about 15 characters and cuts on the left; utf8: the UTF-16 path, which is measured in characters
-std::string fitStreet(const std::string& in, bool utf8 = false) {
+size_t chars(const std::string& s) {
+    size_t n = 0;
+    for (size_t i = 0; i < s.size(); ++i) if (((unsigned char)s[i] & 0xC0) != 0x80) ++n;
+    return n;
+}
+void replaceAll(std::string& s, const char* a, const char* b) {
+    const size_t la = strlen(a), lb = strlen(b);
+    for (size_t p = s.find(a); p != std::string::npos; p = s.find(a, p + lb)) s.replace(p, la, b);
+}
+// a Polish street or place name (UTF-8, from the phone) made shorter before it is cut: common words abbreviated, a
+// leading road number and given names left out, so "DW631 al. Jerzego Waszyngtona" becomes "al. Waszyngtona"
+std::string shortenStreet(const std::string& in, size_t max) {
+    std::string s = in;
+    if (chars(s) <= max) return s;
+    static const char* const words[][2] = {
+        { "\xC5\x9Awi\xC4\x99tego ", "\xC5\x9Bw. " }, { "\xC5\x9Awi\xC4\x99tej ", "\xC5\x9Bw. " },
+        { "\xC5\x9Awi\xC4\x99tych ", "\xC5\x9Bw. " }, { "Aleja ", "al. " }, { "aleja ", "al. " }, { "Aleje ", "al. " },
+        { "Plac ", "pl. " }, { "plac ", "pl. " }, { "Osiedle ", "os. " }, { "osiedle ", "os. " }, { "ulica ", "" },
+        { "Ulica ", "" }, { "ul. ", "" }, { "Genera\xC5\x82" "a ", "gen. " }, { "Ksi\xC4\x99" "dza ", "ks. " },
+        { "Marsza\xC5\x82ka ", "marsz. " }, { "Profesora ", "prof. " }, { "Rzymskokatolicka ", "" } };
+    for (size_t i = 0; i < sizeof(words) / sizeof(words[0]); ++i) replaceAll(s, words[i][0], words[i][1]);
+    if (chars(s) <= max) return s;
+    size_t i = 0, j;                                 // "DW631 ", "DK2 ", "S8 ", "A2 " before a name
+    while (i < s.size() && i < 2 && isupper((unsigned char)s[i])) ++i;
+    for (j = i; j < s.size() && isdigit((unsigned char)s[j]); ++j) {}
+    if (i > 0 && j > i && j + 1 < s.size() && s[j] == ' ') s.erase(0, j + 1);
+    static const char* const types[] = { "al. ", "pl. ", "os. ", "rondo ", "Rondo ", "gen. ", "ks. " };
+    std::string type;
+    for (size_t k = 0; k < sizeof(types) / sizeof(types[0]); ++k)
+        if (s.compare(0, strlen(types[k]), types[k]) == 0) { type = types[k]; s.erase(0, type.size()); break; }
+    // given names in the genitive ("Jerzego ") before the surname
+    for (size_t sp = s.find(' '); chars(type + s) > max && sp != std::string::npos && sp >= 3 &&
+                                  s.compare(sp - 3, 3, "ego") == 0; sp = s.find(' '))
+        s.erase(0, sp + 1);
+    return type + s;
+}
+// the field shows about max characters (street-len, 15 by default) and cuts on the left; utf8: the UTF-16 path, which
+// is measured in characters; a text still too long ends in "..."
+std::string fitStreet(const std::string& in, bool utf8 = false, size_t max = 15) {
     std::string s = in;
     const char* longForms[] = { "stra\xDF" "e", "Stra\xDF" "e", "strasse", "Strasse", "stra\xC3\x9F" "e",
                                 "Stra\xC3\x9F" "e" };
@@ -66,16 +104,17 @@ std::string fitStreet(const std::string& in, bool utf8 = false) {
         size_t p = s.find(longForms[i]);
         if (p != std::string::npos) s.replace(p, strlen(longForms[i]), i % 2 ? "Str." : "str.");
     }
-    if (charAt(s, 15, utf8) == s.size()) return s;
+    if (charAt(s, max, utf8) == s.size()) return s;
     if (s.compare(0, 9, "Richtung ") == 0) s.erase(0, 9);   // "Richtung Rhönstr." becomes "Rhönstr."
     const size_t colon = s.find(": ");               // "w kierunku: Mińska" becomes "Mińska"
     if (colon != std::string::npos && colon < 16) s.erase(0, colon + 2);
-    if (charAt(s, 15, utf8) == s.size()) return s;
-    size_t cut = s.rfind(' ', charAt(s, 15, utf8));  // whole words only
-    if (cut == std::string::npos || cut < charAt(s, 6, utf8)) cut = charAt(s, 14, utf8);
+    if (charAt(s, max, utf8) == s.size()) return s;
+    const size_t room = max - 3;                     // whole words when that keeps two thirds, then "..."
+    size_t cut = s.rfind(' ', charAt(s, room, utf8));
+    if (cut == std::string::npos || cut < charAt(s, room * 2 / 3, utf8)) cut = charAt(s, room, utf8);
     std::string r = s.substr(0, cut);
-    while (!r.empty() && (r[r.size() - 1] == ' ' || r[r.size() - 1] == '-')) r.erase(r.size() - 1);
-    return r;
+    while (!r.empty() && strchr(" -,.", r[r.size() - 1])) r.erase(r.size() - 1);
+    return r + "...";
 }
 
 }  // namespace
