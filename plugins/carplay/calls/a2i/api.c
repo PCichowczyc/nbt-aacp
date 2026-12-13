@@ -153,14 +153,18 @@ static void* feeder(void* arg)
 {
     (void)arg;
     for (;;) {
-        int i, wrote = 0;
+        int i, wrote = 0, feeding = 0;
         pthread_mutex_lock(&g_m);
         for (i = 0; i < 8; ++i)
-            if (g_out[i].h && r_buffer && r_write && r_notification && r_start)
+            if (g_out[i].h && r_buffer && r_write && r_notification && r_start) {
                 wrote |= feed(&g_out[i]);
+                feeding |= g_out[i].feeding;
+            }
         pthread_mutex_unlock(&g_m);
+        /* 1 ms only while feeding; otherwise 20 ms: at 1 ms it woke natp ~1000 times a second for the whole drive with
+         * no CarPlay call at all (valinet ghreyy59 2eb2c48) */
         if (!wrote)
-            usleep(1000);
+            usleep(feeding ? 1000 : 20000);
     }
     return 0;
 }
