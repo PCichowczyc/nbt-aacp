@@ -135,11 +135,12 @@ static int hudColour() {
     int v = kHudColour; if (fscanf(f, "%d", &v) != 1) v = kHudColour; fclose(f);
     return v;
 }
-// the roundabout arrow's outline colour on the HUD, from the file "hud-halo" (a palette index), -1 = no outline
+// the roundabout arrow's outline colour on the HUD: 6, orange by day and white at night (the arrow's 4 the other
+// way round); the file "hud-halo" overrides it with a palette index, -1 = no outline
 static int hudHalo() {
     FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-halo", "r");
-    if (!f) return -1;
-    int v = -1; if (fscanf(f, "%d", &v) != 1) v = -1; fclose(f);
+    if (!f) return 6;
+    int v = 6; if (fscanf(f, "%d", &v) != 1) v = 6; fclose(f);
     return v >= 0 && v < 256 ? v : -1;
 }
 // HUD arrow fit (scale offsetX offsetY) from the file "hud-geom", for tuning the plane without a rebuild.
