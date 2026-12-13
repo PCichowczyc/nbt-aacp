@@ -20,8 +20,8 @@ hits() {
   sloginfo 2>/dev/null | grep -c -e NvGpuNotifierWait -e 'Notifier wait timeout' -e 'stuck semaphore'
 }
 
-snap() {   # $1 = directory
-  mkdir -p $1
+snap() {   # $1 = directory; nothing when it cannot be made (the package folder gone: Uninstall)
+  mkdir $1 2>/dev/null || test -d $1 || return 1
   {
     date
     cat /fs/ram3/nbt-aa-state
@@ -54,8 +54,15 @@ watch() {
 base=`hits`
 sloginfo -w -s 2 2>/dev/null | watch || exit 0
 
+# Bounded (valinet ghreyy59 2f01045): a wait that did not end in a restart wrote a snapshot every 20 s for the rest of
+# the boot onto the 500 MB /var. Now 15 at most, the newest 3 freeze folders kept, no mkdir -p (after Uninstall).
+n=
+for f in `ls -td $P/freeze-* 2>/dev/null`; do n=x$n; if test ${#n} -gt 2; then rm -r $f; fi; done
 D=$P/freeze-`date +%m%d-%H%M%S`
-while :; do
+mkdir $D 2>/dev/null || test -d $D || exit 0
+n=
+while test ${#n} -lt 15 -a -d $D -a ! -e $P/disabled; do
   snap $D/`date +%H%M%S`
+  n=x$n
   sleep 20
 done
