@@ -61,7 +61,7 @@ void exitDigit(V c, int d) {
     if (d < 1 || d > 9) return;
     int n = 0; const double* p = strokes((char)('0' + d), n);
     if (!p) return;
-    const double sc = 3.6, w = 4 * sc, h = 8 * sc * (g_hudArrow ? 1.0 : kStretch * 0.75);
+    const double sc = 3.4, w = 4 * sc, h = 8 * sc * (g_hudArrow ? 1.0 : kStretch * 0.75);
     const double x0 = c.x - kRing - 10 - w, y0 = c.y + 17;   // below a left exit's arrow head
     if (!g_hudArrow) lineWidth(kDraw, 2);
     for (int i = 0; i + 1 < n; ++i) {
