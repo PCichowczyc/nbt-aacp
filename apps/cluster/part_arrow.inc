@@ -99,7 +99,7 @@ void uTurn(bool left) {
     p.push_back(V{116.0 + s * 22, Y(96)}); p.push_back(V{116.0 + s * 22, Y(132)});
     arrowOutline(p);
 }
-const double kRing = 33;                            // the roundabout's radius
+const double kRing = 31;                           // the roundabout's radius
 int g_fill = 0, g_halo = -1;                         // the HUD arrow's colour, its outline's (hud-halo), -1 = none
 // the HUD shows the plane flat: no perspective stretch there, or the ring comes out oval
 V atR(V o, double angDeg, double len) { return g_hudArrow ? at(o, angDeg, len) : atS(o, angDeg, len); }
@@ -118,7 +118,7 @@ void circle(V c, double r, double w) {
 // a thin ring, an island and one arrow from the entry along the ring to the exit (exitDeg: 0 = ahead, clockwise;
 // dir -1 = counter-clockwise traffic); returns the centre, on the HUD a little down
 V roundabout(double exitDeg, int dir, const std::string& others = "") {
-    const V c = g_hudArrow ? V{112, Y(126)} : V{116, Y(116)};
+    const V c = g_hudArrow ? V{112, Y(122)} : V{116, Y(116)};
     circle(c, kRing, 1.6);
     circle(c, 10, 0);
     // the roundabout's other exits (CarPlay, nav.state exits=): short stubs, so the arrow's exit can be counted
@@ -133,7 +133,7 @@ V roundabout(double exitDeg, int dir, const std::string& others = "") {
     double sweep = dir < 0 ? 180.0 - exitDeg : exitDeg - 180.0;
     while (sweep <= 0) sweep += 360.0;
     while (sweep > 360.0) sweep -= 360.0;
-    std::vector<V> path; path.push_back(V{c.x, Y(172)});
+    std::vector<V> path; path.push_back(V{c.x, g_hudArrow ? c.y + kRing + 12 : Y(172)});
     for (double t = 0; t < sweep; t += 15) path.push_back(atR(c, 180.0 + dir * t, kRing));
     path.push_back(atR(c, exitDeg, kRing));
     path.push_back(atR(c, exitDeg, kRing + 14));
