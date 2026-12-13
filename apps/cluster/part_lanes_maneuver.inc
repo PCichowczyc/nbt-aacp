@@ -62,7 +62,7 @@ void exitDigit(V c, int d) {
     int n = 0; const double* p = strokes((char)('0' + d), n);
     if (!p) return;
     const double sc = 3.0, h = 8 * sc * (g_hudArrow ? 1.0 : kStretch * 0.75);
-    const double x0 = c.x + kRing + 4, y0 = c.y + kRing + 4 - h / 2;
+    const double x0 = c.x + kRing + 10, y0 = c.y + kRing + 6 - h / 2;   // clear of the ring and a right exit
     if (!g_hudArrow) lineWidth(kDraw, 2);
     for (int i = 0; i + 1 < n; ++i) {
         if (p[2 * i] < 0 || p[2 * i + 2] < 0) continue;

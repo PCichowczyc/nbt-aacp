@@ -163,10 +163,12 @@ void hideNav() {
 // One terminal's maneuver arrow: its own palette index, and on the HUD the fit to its smaller plane.
 void arrowPass(int big, const Nav& n, uint8_t colourIdx, bool hudFit) {
     g_inst = kDraw; g_item = 0x80;
+    if (hudFit) visible(kDraw, false);               // the HUD shows each polygon as it comes: the picture whole
     clearInst(kDraw); colour(kDraw, colourIdx); lineWidth(kDraw, hudFit ? 0 : kLine);
     g_hudArrow = hudFit;
     drawManeuver(big, n.hasAngle, n.angle, n.exits, n.exitNo);
     g_hudArrow = false;
+    if (hudFit) visible(kDraw, true);
 }
 // Which terminals get the guidance. The HUD uses the 6WB handle map, so a 6WA car keeps it off.
 static void pickTargets(bool hudArg) {
