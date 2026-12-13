@@ -55,20 +55,20 @@ void destination() {
     frame.push_back(P(x0 + 3 * q, y0 + 2 * qy)); frame.push_back(P(x0, y0 + 2 * qy)); stroke(frame, 0.8);
 }
 const double* strokes(char c, int& n);               // the DIN road-sign figures (part_picture.inc)
-// the exit number at the roundabout's lower right, always there, below where a right exit leaves, in the road-sign
-// figures (a 1 with its flag)
+// the exit number at the roundabout's lower left, where the arrow (counter-clockwise from the bottom) passes only on
+// a U-turn, in the road-sign figures (a 1 with its flag)
 void exitDigit(V c, int d) {
     if (d < 1 || d > 9) return;
     int n = 0; const double* p = strokes((char)('0' + d), n);
     if (!p) return;
-    const double sc = 3.0, h = 8 * sc * (g_hudArrow ? 1.0 : kStretch * 0.75);
-    const double x0 = c.x + kRing + 10, y0 = c.y + kRing + 6 - h / 2;   // clear of the ring and a right exit
+    const double sc = 4.0, w = 4 * sc, h = 8 * sc * (g_hudArrow ? 1.0 : kStretch * 0.75);
+    const double x0 = c.x - kRing - 14 - w, y0 = c.y + kRing * 0.75 - h / 2;
     if (!g_hudArrow) lineWidth(kDraw, 2);
     for (int i = 0; i + 1 < n; ++i) {
         if (p[2 * i] < 0 || p[2 * i + 2] < 0) continue;
         std::vector<Pt> l; l.push_back(P(x0 + p[2 * i] * sc, y0 + p[2 * i + 1] * h / 8));
         l.push_back(P(x0 + p[2 * i + 2] * sc, y0 + p[2 * i + 3] * h / 8));
-        stroke(l, 1.1);
+        stroke(l, 1.4);
     }
     if (!g_hudArrow) lineWidth(kDraw, kLine);
 }

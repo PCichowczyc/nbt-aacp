@@ -99,7 +99,7 @@ void uTurn(bool left) {
     p.push_back(V{116.0 + s * 22, Y(96)}); p.push_back(V{116.0 + s * 22, Y(132)});
     arrowOutline(p);
 }
-const double kRing = 29;                             // the roundabout's radius
+const double kRing = 33;                            // the roundabout's radius
 int g_fill = 0, g_halo = -1;                         // the HUD arrow's colour, its outline's (hud-halo), -1 = none
 // the HUD shows the plane flat: no perspective stretch there, or the ring comes out oval
 V atR(V o, double angDeg, double len) { return g_hudArrow ? at(o, angDeg, len) : atS(o, angDeg, len); }
@@ -116,11 +116,11 @@ void circle(V c, double r, double w) {
     }
 }
 // a thin ring, an island and one arrow from the entry along the ring to the exit (exitDeg: 0 = ahead, clockwise;
-// dir -1 = counter-clockwise traffic); returns the centre, on the HUD a little left and down for the number
+// dir -1 = counter-clockwise traffic); returns the centre, on the HUD a little down
 V roundabout(double exitDeg, int dir, const std::string& others = "") {
-    const V c = g_hudArrow ? V{106, Y(126)} : V{116, Y(116)};
+    const V c = g_hudArrow ? V{112, Y(126)} : V{116, Y(116)};
     circle(c, kRing, 1.6);
-    circle(c, 9, 0);
+    circle(c, 10, 0);
     // the roundabout's other exits (CarPlay, nav.state exits=): short stubs, so the arrow's exit can be counted
     for (size_t i = 0; i < others.size();) {
         const double d = 180.0 - atof(others.c_str() + i);
