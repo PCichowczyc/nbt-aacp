@@ -28,8 +28,8 @@ static int oeResolve(){
        g_oeSelBase>=0&&g_oeSelProvOff>=0&&g_oeSvcBspOff>=0&&g_oeSvcProvOff>=0&&g_oeSvcCtxOff>=0&&g_oeCmdId>=0)
         return 1;
     const long long t0=now_ms();
-    static procfs_mapinfo info[2048]; static OeMap maps[1024];
-    const int n=oeMaps(info,2048,maps,1024); if(!n)return 0;
+    static OeMap maps[1024];
+    const int n=oeMaps(maps,1024); if(!n)return 0;
     char msg[240]; int ok=0;
     struct sigaction sa,old; memset(&sa,0,sizeof sa); sa.sa_handler=oeSegvGuard; sigaction(SIGSEGV,&sa,&old);
     if(sigsetjmp(g_oeJump,1)==0){
@@ -179,8 +179,8 @@ void oeTakeoverAttempt(){
     if(g_oeHooked&&(!g_oeAppMgrVt||g_oeAppMgrHooked)){ pthread_mutex_unlock(&g_oeMu); return; }
     const long long t0=now_ms();
     if(!oeResolve()){ pthread_mutex_unlock(&g_oeMu); return; }
-    static procfs_mapinfo info[2048]; static OeMap maps[1024];
-    const int nmaps=oeMaps(info,2048,maps,1024);
+    static OeMap maps[1024];
+    const int nmaps=oeMaps(maps,1024);
     if(!nmaps){ pthread_mutex_unlock(&g_oeMu); return; }
     char msg[240];
     struct sigaction sa,old; memset(&sa,0,sizeof sa); sa.sa_handler=oeSegvGuard; sigaction(SIGSEGV,&sa,&old);

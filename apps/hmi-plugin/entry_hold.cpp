@@ -60,7 +60,8 @@ void Entry::holdView(const char* why) {
     if(g_pdcActive)plog("hold state: focus, picture kept hidden: parking assistant on",running?1:0);
     else plog(why,running?1:0);
 }
-// HMI thread, every 500 ms while one of our pages has the focus: status text, the settings' models
+// HMI thread, every 500 ms while one of our pages has the focus: status text, and the settings' models only while a
+// menu page has it (its focus refreshes them all; the hold state has none; valinet 08b18c8)
 void Entry::run() {
     if(stopping||!app){polling=false;return;}
     if(!holdFocused()&&!menuMask){polling=false;return;}
@@ -70,7 +71,7 @@ void Entry::run() {
         shownText=text;
     }
     showStep(text);
-    showModels(false);
+    if(menuMask)showModels(false);
     app->post(this,500);
 }
 void Entry::startPolling(unsigned delay) { if(!polling&&!stopping){polling=true;app->post(this,delay);} }

@@ -7,12 +7,17 @@
 #include <sys/mman.h>
 #include <sys/procfs.h>
 namespace hmi_plugin {
-int oeMaps(procfs_mapinfo* info,int cap,OeMap* out,int omax){
+// one procfs list for the three scans, all under g_oeMu (192 KB less of HmiMain3D's RAM than one each); got is the
+// process's whole count, which can exceed the list: only the entries filled are read (valinet bdfde7d)
+int oeMaps(OeMap* out,int omax){
+    static procfs_mapinfo info[2048];
+    const int cap=2048;
     int as=open("/proc/self/as",O_RDONLY); if(as<0)return 0;
     int total=0; if(devctl(as,DCMD_PROC_MAPINFO,NULL,0,&total)!=EOK||total<=0){close(as);return 0;}
     if(total>cap)total=cap; int got=0;
     if(devctl(as,DCMD_PROC_MAPINFO,info,total*sizeof(info[0]),&got)!=EOK){close(as);return 0;}
     close(as);
+    if(got>total)got=total;
     int n=0;
     for(int i=0;i<got&&n<omax;++i){
         if(info[i].vaddr>=0xc0000000ULL)continue;

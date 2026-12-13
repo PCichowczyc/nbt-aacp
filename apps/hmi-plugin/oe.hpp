@@ -46,7 +46,7 @@ extern AA_HIDDEN unsigned long g_oeOrigGetBestStateImpl;
 extern AA_HIDDEN unsigned long g_oeOrigOnConn0,g_oeOrigOnConn1;
 extern AA_HIDDEN unsigned long g_oeOrigGetActiveApp;
 extern AA_HIDDEN unsigned long g_oeOrigActivateMacroApp;
-AA_HIDDEN int oeMaps(procfs_mapinfo* info,int cap,OeMap* out,int omax);
+AA_HIDDEN int oeMaps(OeMap* out,int omax);   // under g_oeMu
 AA_HIDDEN int oeInMaps(const OeMap* m,int n,unsigned long a,int needExec);
 AA_HIDDEN int oeInRodata(const OeMap* m,int n,unsigned long a);
 AA_HIDDEN unsigned long oeFindStr(const OeMap* m,int n,const char* s);

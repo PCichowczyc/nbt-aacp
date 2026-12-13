@@ -21,8 +21,8 @@ struct OeResHandle { uint32_t raw; };
 void oeResolvePluginIdsLocked(){
     if(g_oeHoldHmiId&&g_oeTitleHandles[0])return;
     if(!g_oeBtnVt)return;
-    static procfs_mapinfo info[2048]; static OeMap maps[1024];
-    const int nmaps=oeMaps(info,2048,maps,1024); if(!nmaps)return;
+    static OeMap maps[1024];
+    const int nmaps=oeMaps(maps,1024); if(!nmaps)return;
     struct sigaction sa,old; memset(&sa,0,sizeof sa); sa.sa_handler=oeSegvGuard; sigaction(SIGSEGV,&sa,&old);
     if(sigsetjmp(g_oeJump,1)==0){
         const unsigned int btnVt=(unsigned int)g_oeBtnVt;
