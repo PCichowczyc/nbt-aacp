@@ -24,6 +24,7 @@ using namespace hmi_plugin;
 namespace hmi_plugin {
 void CdsSubscribe::run() {
     if(!app||g_stopping)return;
+    pdcReset();   // a left parking screen from before this start does not count
     bmw::BasicString<char> g("driving.gear"),p("sensors.PDCStatus"),d("controls.headlights"),c("communication.currentCallInfo");
     bmw::BasicString<char> kp("driving.keyPosition"),hd("hmi.display");
     bmw::CdsDelegate dg={app,&onGear},dp={app,&onPdc},dd={app,&onHeadlights},dc={app,&onCallInfo};

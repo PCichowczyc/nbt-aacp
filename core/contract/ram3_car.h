@@ -7,6 +7,8 @@
 #define RAM3_GEAR "/fs/ram3/nbt-aa-gear"
 /* CDS sensors.PDCStatus from the plugin (parking sensors). */
 #define RAM3_PDC "/fs/ram3/nbt-aa-pdc"
+/* The parking screen was left while PDCStatus stays 1 (the plugin, at its page's focus); the decoder then shows. */
+#define RAM3_PDC_DISMISSED "/fs/ram3/nbt-aa-pdc-dismissed"
 /* CDS controls.headlights from the plugin; on means night mode. */
 #define RAM3_HEADLIGHTS "/fs/ram3/nbt-aa-headlights"
 /* Trip values from CDS (range, tank, temperatures), name and JSON per line. */

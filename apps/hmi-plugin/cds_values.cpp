@@ -40,7 +40,12 @@ void cdsText(const bmw::BasicString<unsigned short>& v,char* out,size_t size) {
     while(p&&p[n]&&n<size-1){out[n]=p[n]<0x80?(char)p[n]:'?';++n;}
     out[n]=0;
 }
-bool onGear(void*,const bmw::BasicString<unsigned short>& v){cdsLog("driving.gear",RAM3_GEAR,v);return true;}
+bool onGear(void*,const bmw::BasicString<unsigned short>& v){
+    cdsLog("driving.gear",RAM3_GEAR,v);
+    char text[160];cdsText(v,text,sizeof(text));
+    pdcGear(text);
+    return true;
+}
 // controls.headlights goes to /fs/ram3/nbt-aa-headlights, headlights on means night (README.md, Night mode)
 bool onHeadlights(void*,const bmw::BasicString<unsigned short>& v){
     cdsLog("controls.headlights",RAM3_HEADLIGHTS,v);return true;}
@@ -87,8 +92,15 @@ bool onPdc(void*,const bmw::BasicString<unsigned short>& v){
                             g_pdcActive?1:0,access(kHidden,F_OK)==0?1:0,g_pdcFromAa?1:0);
         plog(b,g_pdcBack?1:0);
     }
-    if(st==1){
+    static int lastSt=-1;
+    const bool again=st==lastSt;
+    lastSt=st;
+    // the same 1 once more: the parking screen the driver left stays left
+    if(st==1&&again&&pdcIsDismissed()){plog("PDC 1 again, parking screen still left",0);}
+    else if(st==1){
+        pdcDismissed(false);
         if(!g_pdcActive){
+            pdcOn();
             g_pdcFromAa=access(kHidden,F_OK)!=0||now_ms()-g_aaLeftMs<3000||now_ms()-g_pdcOffMs<3000;
             plog("parking assistant on, Android Auto was on screen",g_pdcFromAa?1:0);
         }
@@ -96,6 +108,7 @@ bool onPdc(void*,const bmw::BasicString<unsigned short>& v){
         touch(kHidden);
     }
     else if(st==2){
+        pdcDismissed(false);
         g_pdcActive=false;
         if(g_pdcFromAa){
             g_pdcFromAa=false;

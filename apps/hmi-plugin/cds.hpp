@@ -25,6 +25,13 @@ AA_HIDDEN bool onHmiDisplay(void*,const bmw::BasicString<unsigned short>& v);
 AA_HIDDEN bool onGraphicalContext(void*,const bmw::BasicString<unsigned short>& v);
 extern AA_HIDDEN long long g_aaLeftMs;
 AA_HIDDEN bool onPdc(void*,const bmw::BasicString<unsigned short>& v);
+// our page got the focus while PDCStatus stays 1: the parking screen is gone, the picture back (true when so)
+AA_HIDDEN bool pdcScreenLeft();
+AA_HIDDEN void pdcReset();
+AA_HIDDEN void pdcDismissed(bool on);
+AA_HIDDEN bool pdcIsDismissed();
+AA_HIDDEN void pdcOn();
+AA_HIDDEN void pdcGear(const char* text);
 AA_HIDDEN bool onCallInfo(void*,const bmw::BasicString<unsigned short>& v);
 // trip computer box: CDS values go to /fs/ram3/nbt-aa-trip, one line "name json" each (README.md, Trip computer box)
 const char* const kTripNames[]={"driving.averageConsumption","driving.averageSpeed","sensors.fuel",

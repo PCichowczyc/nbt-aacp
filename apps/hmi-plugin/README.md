@@ -293,6 +293,11 @@ the session: headlights on means night.
 
 - On: the Checker sometimes saw the hold page still visible under it and took the focus back, so the picture covered the
   parking assistant. The picture is hidden at once and nothing is held while the assistant is on.
+- Left with BACK while the sensors stay on (parked after reversing: the PDC light stays lit, PDCStatus stays 1): our
+  page gets the focus back, and the picture stayed hidden behind "connect phone" until the PDC button (upstream
+  issue #42). Since 2026-12-13 the focus on our page, not in reverse and at least 1.5 s after the PDC came on, counts
+  as the parking screen left (`pdcScreenLeft`, `/fs/ram3/nbt-aa-pdc-dismissed`): the picture is shown. Reverse, a new
+  PDC 1 or PDC 2 end it; nbt_decoder keeps the picture hidden for the whole time in reverse in any case.
 - "Was Android Auto on screen": iDrive takes the focus from our page about 0.9 s before PDCStatus becomes 1, so the
   hidden flag alone says no. Our page losing the focus with the picture shown less than 3 s before counts too.
 - Off with its button: iDrive returns to the application it saved when the parking screen opened (HmiMain3D,

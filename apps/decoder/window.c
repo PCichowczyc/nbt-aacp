@@ -92,12 +92,12 @@ static int car_value(const char* path)
     return *d ? atoi(d) : -1;
 }
 
-/* 2: reverse engaged within 1 s, 1: parking assistant on, 0: neither; our picture must stop at once, because the
- * window server asserts and resets the unit without 0.25 s of silence before the camera's stream (docs/DECODER.md) */
+/* 2: in reverse (or engaged within 1 s), 1: parking assistant on and not left by the driver, 0: neither; our picture
+ * must stop at once: without 0.25 s of silence before the camera's stream the unit resets (docs/DECODER.md) */
 int camera_coming(long long now)
 {
     static long long read_at, reverse_until;
-    static int gear = -1, pdc = -1;
+    static int gear = -1, pdc = -1, dismissed;
     if (now >= read_at) {
         read_at = now + 20;
         /* the plugin empties the file before writing: no number keeps the last value */
@@ -109,8 +109,11 @@ int camera_coming(long long now)
         }
         if (p >= 0)
             pdc = p;
+        dismissed = access(RAM3_PDC_DISMISSED, F_OK) == 0;
     }
-    return now < reverse_until ? 2 : pdc == PDC_ON;
+    if (gear == GEAR_REVERSE || now < reverse_until)
+        return 2;
+    return pdc == PDC_ON && !dismissed;
 }
 
 #include "apps/decoder/window_policy.inc"
