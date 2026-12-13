@@ -22,7 +22,7 @@ bool g_6wa = false;
 volatile int g_probeFktDone = 0, g_probeFktHasC01 = 0, g_probeC04 = -1;
 const int kNear = 1000;                              // metres: below this the distance bar is shown
 const uint8_t kColour = 0x02;                        // palette index: white
-const uint8_t kHudColour = 0x0e;                     // HUD arrow: 14 is white by day, orange at night like BMW's text
+const uint8_t kHudColour = 0x04;                     // HUD arrow: 4, the route colour, white by day, orange at night
 const uint8_t kLaneGrey = 0x0e;                      // palette index: grey (lanes not to take)
 const uint8_t kLaneLine = 0x03;                      // palette index: lane outlines
 const uint8_t kLine = 0x06;                          // line width for command 219
@@ -52,7 +52,8 @@ void expect(uint16_t fkt, uint8_t term, const std::vector<uint8_t>& data) {
     p.t = nowMs(); p.used = false;
     pthread_mutex_unlock(&g_mx);
 }
-uint32_t g_hudTx = 4;                                // the HUD's transmission type, the file hud-tx (tests)
+// the HUD's transmission type (file hud-tx): 0 is answered in ~0.2 s, 4 in batches up to 3.3 s late, 1 refused
+uint32_t g_hudTx = 0;
 void send(uint16_t fkt, const std::vector<uint8_t>& data, uint32_t tx = 4) {
     nbt::most::Msg m;
     // HUDTerminal: transmission type 4, TXControl 0, as the NBT sets it
