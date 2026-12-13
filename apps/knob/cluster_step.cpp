@@ -84,7 +84,8 @@ static void upkeep(nbt::most::Client& most, long long now, long long hmi) {
 }
 
 void step(nbt::most::Client& most) {
-    if (most.state() != nbt::most::kUp) { g_subscribeAt = 0; return; }
+    static int tries = 0;   // notification requests the HMI has not answered
+    if (most.state() != nbt::most::kUp) { g_subscribeAt = 0; tries = 0; return; }
     Event q[32];
     int n;
     long long hmi;
@@ -102,7 +103,9 @@ void step(nbt::most::Client& most) {
     if (!heard && now >= g_subscribeAt) {
         if (g_subscribeAt) printf("[Cluster] the HMI has not answered the notification request yet: again\n");
         subscribe(most, true);
-        g_subscribeAt = now + kSubscribeMs;
+        // every 10 s for a minute, then once a minute: an HMI that never answers got 16 messages every 10 s for the
+        // whole drive (valinet b8a80b9)
+        g_subscribeAt = now + (++tries < 6 ? kSubscribeMs : 6 * kSubscribeMs);
     }
     const bool phoneMode = telModeOn() && sessionRunning() && carPlaySession();
     if (now - g_callPollMs >= 150) {
