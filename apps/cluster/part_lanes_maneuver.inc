@@ -62,7 +62,8 @@ void exitDigit(V c, int d) {
     int n = 0; const double* p = strokes((char)('0' + d), n);
     if (!p) return;
     const double sc = 3.2, w = 4 * sc, h = 8 * sc * (g_hudArrow ? 1.0 : kStretch * 0.75);
-    const double x0 = c.x - kRing - 10 - w, y0 = c.y + 17;   // below a left exit's arrow head
+    // below a left exit's arrow head; turning back, that corner is the exit's, so level with the centre
+    const double x0 = c.x - kRing - 10 - w, y0 = g_rbUturn ? c.y - h / 2 : c.y + 17;
     if (!g_hudArrow) lineWidth(kDraw, 2);
     for (int i = 0; i + 1 < n; ++i) {
         if (p[2 * i] < 0 || p[2 * i + 2] < 0) continue;
@@ -71,6 +72,12 @@ void exitDigit(V c, int d) {
         stroke(l, 1.4);
     }
     if (!g_hudArrow) lineWidth(kDraw, kLine);
+}
+void uTurn(bool left) {
+    int s = left ? -1 : 1;
+    std::vector<V> p; p.push_back(V{116.0 - s * 22, Y(172)}); p.push_back(V{116.0 - s * 22, Y(96)});
+    p.push_back(V{116.0 + s * 22, Y(96)}); p.push_back(V{116.0 + s * 22, Y(132)});
+    arrowOutline(p);
 }
 void drawManeuver(int type, bool hasAngle, long long angle, const std::string& exits = "", int exitNo = 0) {
     switch (type) {
