@@ -113,12 +113,12 @@ static bool utf16Text(const std::string& road) {
     if (access((std::string(rt) + "cluster-latin").c_str(), F_OK) == 0) return false;
     return access((std::string(rt) + "cluster-utf16").c_str(), F_OK) == 0 || needsUtf16(road);
 }
-// the street field's characters: the file "street-len" (8 to 40), else 14 (the HUD showed 14 digits); read live
+// the street field's characters: the file "street-len" (8 to 40), else 24 (layout 3 showed ~26 characters); read live
 static size_t streetLen() {
     FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/street-len", "r");
-    if (!f) return 14;
-    int v = 14;
-    if (fscanf(f, "%d", &v) != 1) v = 14;
+    if (!f) return 24;
+    int v = 24;
+    if (fscanf(f, "%d", &v) != 1) v = 24;
     fclose(f);
     return v < 8 ? 8 : v > 40 ? 40 : (size_t)v;
 }
@@ -133,6 +133,14 @@ static int hudColour() {
     FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-colour", "r");
     if (!f) return kHudColour;
     int v = kHudColour; if (fscanf(f, "%d", &v) != 1) v = kHudColour; fclose(f);
+    return v;
+}
+// the HUD container's layout (C07 [0x17][0x17][mode], as the iDrive navigation sends it): 3 puts the street beside
+// the distance bar with room for ~24 letters, 1 is the narrow one; the file "hud-layout" overrides it
+static int hudLayout() {
+    FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-layout", "r");
+    if (!f) return 3;
+    int v = 3; if (fscanf(f, "%d", &v) != 1 || v < 0 || v > 3) v = 3; fclose(f);
     return v;
 }
 // the roundabout arrow's outline colour on the HUD: 6, orange by day and white at night (the arrow's 4 the other
@@ -359,6 +367,13 @@ int main(int argc, char** argv) {
                 clearInst(kDraw); clearInst(kLanes);
                 visible(kArea, true); visible(kDraw, true); visible(kLanes, true);
                 visible(kStreet, true); visible(kDist, true); visible(kUnit, true);
+                if (g_toHud) {   // the HUD in the iDrive navigation's layout: the street beside the bar, ~24 letters
+                    Only h(false);
+                    loadHudGeom();
+                    visible(kIconA, false); visible(kIconB, false);   // its street picture would stay behind
+                    std::vector<uint8_t> b; put16(b, kArea); put16(b, kArea); b.push_back((uint8_t)hudLayout());
+                    send(0xC07, b);
+                }
             }
             shown = true; drawn = -1000; lastBar = -1; barShown = false; drawnLanes = "\x01";
             shownStreet = shownDist = shownUnit = "\x01"; shownShield.clear();
