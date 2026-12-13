@@ -79,8 +79,26 @@ std::string toUtf16be(const std::string& s) {
     }
     return o;
 }
-// encoding 0x01 is ISO-8859-15, or with utf16 the 0x00 UTF-16BE form for true diacritics
+// true when a UTF-8 text has a character ISO-8859-15 cannot hold as it is (Polish, Czech, CJK, ...): such a street
+// goes as UTF-16 by itself, everything else byte for byte as before (valinet 343b96a)
+bool needsUtf16(const std::string& s) {
+    for (size_t i = 0; i < s.size();) {
+        const unsigned char c = (unsigned char)s[i];
+        unsigned cp = c; size_t n = 1;
+        if (c < 0x80) { ++i; continue; }
+        if ((c & 0xE0) == 0xC0) { cp = c & 0x1F; n = 2; } else if ((c & 0xF0) == 0xE0) { cp = c & 0x0F; n = 3; }
+        else if ((c & 0xF8) == 0xF0) { cp = c & 0x07; n = 4; } else { ++i; continue; }
+        if (i + n > s.size()) break;
+        for (size_t k = 1; k < n; ++k) cp = (cp << 6) | ((unsigned char)s[i + k] & 0x3F);
+        i += n;
+        if (!((cp >= 0xA0 && cp <= 0xFF) || cp == 0x20AC)) return true;
+    }
+    return false;
+}
+// encoding 0x01 is ISO-8859-15, or with utf16 the 0x00 UTF-16BE form for true diacritics; a UTF-16 text goes after an
+// empty ISO one, so a cluster that refused it shows no street rather than the one before
 void text(unsigned inst, const std::string& s, bool utf16 = false) {
+    if (utf16) text(inst, "", false);
     std::vector<uint8_t> b; put16(b, inst);
     if (utf16) {
         b.push_back(0);

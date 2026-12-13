@@ -99,10 +99,12 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
 static bool clusterOff() {
     return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-off", F_OK) == 0;
 }
-// Opt-in UTF-16 street text: the file "cluster-utf16" sends encoding 0x00 for true diacritics
-// (Polish), instead of ISO-8859-15 with transliteration. Checked live, so it toggles without a restart.
-static bool utf16Text() {
-    return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-utf16", F_OK) == 0;
+// Street text encoding, checked live: a street ISO-8859-15 cannot hold goes as UTF-16 (true Polish letters) by itself;
+// the file "cluster-latin" keeps ISO-8859-15 with transliteration, "cluster-utf16" sends every street as UTF-16.
+static bool utf16Text(const std::string& road) {
+    const char* const rt = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/";
+    if (access((std::string(rt) + "cluster-latin").c_str(), F_OK) == 0) return false;
+    return access((std::string(rt) + "cluster-utf16").c_str(), F_OK) == 0 || needsUtf16(road);
 }
 // Opt-in HUD: the file "hud" mirrors Android Auto's turn-by-turn onto the windscreen head-up display 82/02.
 static bool hudOn() {
@@ -361,7 +363,7 @@ int main(int argc, char** argv) {
                     drawn = big; drawnAngle = ang; drawnLanes = n.lanes; drawnExits = n.exits; drawnExitNo = n.exitNo;
                 }
                 // top line: street and distance of the current step
-                const bool u16 = utf16Text();
+                bool u16 = utf16Text(n.road);
                 std::string street = fitStreet(u16 ? n.road : toIso(n.road), u16);
                 std::string dist = n.distText;
                 // the big distance font has no comma ("5,4" shows as "5 4"), the point works
@@ -386,6 +388,7 @@ int main(int argc, char** argv) {
                 }
                 if (!sh.empty()) {
                     const std::string bare = withoutShield(n.road, sh);
+                    u16 = utf16Text(bare);
                     street = fitStreet(u16 ? bare : toIso(bare), u16);
                 }
                 if (street != shownStreet) { text(kStreet, street, u16); shownStreet = street; }
