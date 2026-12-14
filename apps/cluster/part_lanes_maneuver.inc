@@ -62,10 +62,11 @@ void exitDigit(V c, int d) {
     int n = 0; const double* p = strokes((char)('0' + d), n);
     if (!p) return;
     const double sc = 3.2, w = 4 * sc, h = 8 * sc * (g_hudArrow ? 1.0 : kStretch * 0.75);
-    // below a left exit's arrow head; turning back, that corner is the exit's, so level with the centre
-    // an exit at the lower left takes that corner: the number then above it
-    const double x0 = c.x - kRing - (g_rbUturn ? 14 : 10) - w;
-    const double y0 = g_rbUturn ? c.y - h / 2 : g_rbLow ? c.y - h - 14 : c.y + 17;
+    // below a left exit's head; turning back level with the centre; an exit at the lower left puts it above;
+    // further out where the arrow comes near the ring's left side
+    const double s = g_rbSweep, gap = g_rbUturn ? 18 : (s > 200 && s < 260) || s > 280 ? 14 : 10;
+    const double x0 = c.x - kRing - gap - w;
+    const double y0 = g_rbUturn ? c.y - h / 2 : s > 280 ? c.y - h - 14 : s >= 260 ? c.y + 19 : c.y + 17;
     if (!g_hudArrow) lineWidth(kDraw, 2);
     for (int i = 0; i + 1 < n; ++i) {
         if (p[2 * i] < 0 || p[2 * i + 2] < 0) continue;
