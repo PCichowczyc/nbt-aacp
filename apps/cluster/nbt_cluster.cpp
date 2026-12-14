@@ -189,7 +189,9 @@ void arrowPass(int big, const Nav& n, uint8_t colourIdx, bool hudFit) {
     if (hudFit) visible(kDraw, false);               // the HUD shows each polygon as it comes: the picture whole
     clearInst(kDraw); colour(kDraw, colourIdx); lineWidth(kDraw, hudFit ? 0 : kLine);
     g_hudArrow = hudFit; g_fill = colourIdx; g_halo = hudFit ? hudHalo() : -1;
-    drawManeuver(big, n.hasAngle, n.angle, n.exits, n.exitNo);
+    // the file "exit-number-off" (iDrive Settings): roundabouts without their exit number
+    const bool exitNo = access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/exit-number-off", F_OK) != 0;
+    drawManeuver(big, n.hasAngle, n.angle, n.exits, exitNo ? n.exitNo : 0);
     g_hudArrow = false;
     if (hudFit) visible(kDraw, true);
 }

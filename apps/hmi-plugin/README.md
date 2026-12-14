@@ -96,6 +96,8 @@ Settings, page 40:
 - [ ] Display Trip / Vehicle overlay (`panel-at-start`; also switches on / off at once).
 - [ ] Show navigation on the head-up display (1123 / 1122, `hud`): nbt_cluster draws the phone's turn arrows on the
   HUD, switched at once (nbt_cluster always runs and reads `hud` and `cluster-off` live).
+- [x] Show roundabout exit numbers (1126 / 1125, `exit-number-off` when unticked): the exit number beside a
+  roundabout arrow on the cluster and the HUD, from the next arrow drawn.
 
 Advanced, page 42. The rows that open a page come first, then the checkboxes, Android Auto DPI and Reboot last. The
 pages they open repeat the row's question in grey. A grey note ("* = after a reboot") is the last entry.

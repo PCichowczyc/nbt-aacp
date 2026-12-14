@@ -95,6 +95,9 @@
       <!-- "Show navigation on the head-up display" (Settings, user 2026-12-12): off by default, flag hud when ticked,
            read live by nbt_cluster (the phone's turn arrows on the HUD) and by boot.sh, which starts nbt_cluster for it -->
       <raAction id="1121"/>
+      <!-- "Show roundabout exit numbers" (Settings): ticked by default, flag exit-number-off when unticked, read
+           by nbt_cluster at each arrow it draws (cluster and HUD) -->
+      <raAction id="1124"/>
       <!-- "Android Auto DPI" (Advanced, user 2026-12-08): a gauge as Audio gain's; the plugin writes
            interface-dpi in the package (none for boot.sh's DPI) and the row's text, and during an Android Auto session
            has native_service connect the phone again -->
@@ -223,6 +226,7 @@
       <raBoolModel id="1116"/>
       <raBoolModel id="1119"/>
       <raBoolModel id="1122"/>
+      <raBoolModel id="1125"/>
       <raBoolModel id="786"/>
       <raBoolModel id="1020"/>
       <raBoolModel id="1021"/>
@@ -301,6 +305,7 @@
           <checkbox id="823" action="713" model="794" text="Display Trip / Vehicle overlay"/>
           <!-- user 2026-12-12: the phone's turn arrows on the head-up display, switched at once -->
           <checkbox id="1123" action="1121" model="1122" text="Show navigation on the head-up display"/>
+          <checkbox id="1126" action="1124" model="1125" text="Show roundabout exit numbers"/>
           <button id="825" action="715" model="752" text="Advanced"/>
           <!-- page 52 (user 2026-12-06) -->
           <button id="1025" action="1026" model="1027" text="About"/>
