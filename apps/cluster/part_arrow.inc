@@ -88,9 +88,9 @@ V atS(V o, double angDeg, double len) {
 void turnArrow(double angDeg) {
     std::vector<V> p; p.push_back(V{116, Y(172)});
     if (angDeg == 0) { p.push_back(V{116, Y(78)}); arrowOutline(p); return; }
-    V knee = { 116, Y(128) };
-    p.push_back(knee);
-    p.push_back(atS(knee, angDeg, 46));
+    // on the HUD a sharp turn's head went out under the plane: the knee higher, the arm without the stretch
+    const bool sharp = g_hudArrow && fabs(angDeg) > 90; V knee = { 116, Y(sharp ? 100 : 128) };
+    p.push_back(knee); p.push_back(sharp ? at(knee, angDeg, 46) : atS(knee, angDeg, 46));
     // on the HUD a right turn's head reached the plane's right edge and faded: the arrow a little to the left
     const double dx = g_hudArrow && angDeg > 0 ? -12 * sin(angDeg * kPi / 180) : 0;
     for (size_t i = 0; i < p.size(); ++i) p[i].x += dx;

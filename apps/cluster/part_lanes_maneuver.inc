@@ -63,7 +63,7 @@ void exitDigit(V c, int d) {
     if (!p) return;
     const double sc = 3.2, w = 4 * sc, h = 8 * sc * (g_hudArrow ? 1.0 : kStretch * 0.75);
     // below a left exit's arrow head; turning back, that corner is the exit's, so level with the centre
-    const double x0 = c.x - kRing - 10 - w, y0 = g_rbUturn ? c.y - h / 2 : c.y + 17;
+    const double x0 = c.x - kRing - (g_rbUturn ? 14 : 10) - w, y0 = g_rbUturn ? c.y - h / 2 : c.y + 17;
     if (!g_hudArrow) lineWidth(kDraw, 2);
     for (int i = 0; i + 1 < n; ++i) {
         if (p[2 * i] < 0 || p[2 * i + 2] < 0) continue;
