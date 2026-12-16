@@ -95,6 +95,20 @@ the same reset came when they closed. The plugin's `activateMacroApplication` ho
 when iDrive opens macro app 11 or 12 (about a second before the camera's stream) and removes it when it closes, or when our page gets the focus back
 (the camera's button pressed again closes no macro app); while it is there the picture goes at once, as in reverse.
 
+### Side cameras
+
+While a stream of ours is in the window server, the side cameras' picture went black after about a second until the
+next reboot, also with the phone unplugged. iDrive turns on WalServer's frame watchdog only for them (`setWatchdog`
+for window 1052 at x 6 and 380 of the top row; not for the rear and top view). Our stream had become WalServer's
+driving stream, the camera's stream got none (`NEW STREAM ... drivingStream 0`), and the watchdog counted errors
+(`WatchdogInfo::nextError`) and blanked it. With nbt_decoder ended (its stream closed) the cameras worked again.
+
+So while `/fs/ram3/nbt-aa-camera` exists, `camera_side.c` hands the stream back (the display thread paused, the car's
+surfaces and the box's pictures dropped, the stream, its buffers and the decoder closed, FFmpeg's context freed) and
+drops the phone's pictures. When the file goes, the next key frame sets up a new stream as at the first session: in
+decoder mode the page's return gives the phone the video focus again (`NBT_AA_BG_FOCUS`), and both phones then send
+SPS, PPS and a key frame.
+
 `nbt_decoder --bench FILE` decodes a recorded stream as fast as possible and prints the rate, without the display.
 
 ## The car's video interface

@@ -104,6 +104,15 @@ static void car_release(int streamed)
     decoder_say("video: stream closed (stream 0x%08x, buffers 0x%08x, close 0x%08x)", r1, r2, r3);
 }
 
+/* the window hidden and the stream handed back while the program goes on: the next picture sets up a new one */
+void car_hand_back(void)
+{
+    if (!g_car.ready)
+        return;
+    window_set(0);
+    car_release(1);
+}
+
 /* before the program ends: the notice and display threads stopped, the window hidden, the stream closed */
 void car_close(void)
 {

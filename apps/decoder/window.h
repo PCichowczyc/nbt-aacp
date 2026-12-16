@@ -27,6 +27,8 @@ struct decoder_stats {
 extern struct window_state g_win;
 extern struct decoder_stats g_stat;
 int camera_coming(long long now);
+int camera_side(void);          /* a side camera is on (camera_side.c) */
+void camera_side_policy(void);  /* hands the stream back while it is */
 void window_policy(void);
 
 #endif

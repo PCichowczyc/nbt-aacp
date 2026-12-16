@@ -12,6 +12,7 @@ static int read_session(int fd)
     while (!g_quit) {
         if (!g_opt.bench) {
             window_policy();
+            camera_side_policy();
             fd_set in;
             FD_ZERO(&in);
             FD_SET(fd, &in);

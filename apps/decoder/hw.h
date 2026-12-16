@@ -29,6 +29,7 @@ extern struct hw_decoder g_hw;
 VdpStatus hw_render(VdpDecoder decoder, VdpVideoSurface target, VdpPictureInfo const* info, uint32_t count,
                     VdpBitstreamBuffer const* buffers);
 enum AVPixelFormat hw_get_format(AVCodecContext* avctx, const enum AVPixelFormat* formats);
+void hw_stream_drop(void);   /* the pictures, the car's surfaces and the stream handed back (camera_side.c) */
 void hw_give_up(const char* why);   /* decoder.hwfail, the stream handed back, exit */
 
 #endif

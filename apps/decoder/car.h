@@ -73,6 +73,7 @@ int car_stream(int w, int h);
 void window_set(int show);
 extern volatile int g_sub_live, g_sub_failed;
 void car_close(void);
+void car_hand_back(void);   /* the window hidden and the stream handed back, the program goes on */
 void car_present(const struct picture* p, int repeat);
 
 #endif

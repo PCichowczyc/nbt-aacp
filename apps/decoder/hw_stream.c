@@ -38,6 +38,16 @@ static void hw_forget_surfaces(void)
     }
 }
 
+void hw_stream_drop(void)
+{
+    display_pause();
+    hw_forget_surfaces();
+    panel_reset_for_reconfigure();
+    car_hand_back();
+    g_hw.active = 0;
+    display_resume();
+}
+
 static int car_reconfigure_hw(int w, int h, int pic_w, int pic_h)
 {
     const int rows = shown_rows(pic_h);
