@@ -9,6 +9,8 @@
 #define RAM3_PDC "/fs/ram3/nbt-aa-pdc"
 /* The parking screen was left while PDCStatus stays 1 (the plugin, at its page's focus); the decoder then shows. */
 #define RAM3_PDC_DISMISSED "/fs/ram3/nbt-aa-pdc-dismissed"
+/* SideView (11) or NightVision (12) is open, from the plugin: the decoder stops the picture at once. */
+#define RAM3_CAMERA "/fs/ram3/nbt-aa-camera"
 /* CDS controls.headlights from the plugin; on means night mode. */
 #define RAM3_HEADLIGHTS "/fs/ram3/nbt-aa-headlights"
 /* Trip values from CDS (range, tank, temperatures), name and JSON per line. */

@@ -38,7 +38,7 @@ static void window_policy_locked(void)
     }
     if (show != g_win.shown)
         decoder_say("window: %s%s", show ? "shown" : "hidden",
-            show || !camera ? "" : camera == 2 ? " at once (reverse)" : " at once (parking assistant)");
+            show || !camera ? "" : camera == 2 ? " at once (reverse or camera)" : " at once (parking assistant)");
     if (!notice_started())
         window_set(show);
     else {

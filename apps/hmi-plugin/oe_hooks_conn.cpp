@@ -3,6 +3,8 @@
 #include "apps/hmi-plugin/cds.hpp"
 #include "apps/hmi-plugin/entry.hpp"
 #include "apps/hmi-plugin/log.hpp"
+#include "core/contract/ram3_car.h"
+#include <unistd.h>
 #include <pthread.h>
 #include <stdio.h>
 namespace hmi_plugin {
@@ -62,12 +64,17 @@ void oeHookOnConn1Thunk(void* selfConn){
     oeHookOnConn1((char*)selfConn-g_oeSelConnOff);
 }
 
+// the side cameras (11) and night vision (12) change neither gear nor PDC: the decoder stops the picture on this
+// file, else the unit resets when the camera closes (docs/DECODER.md)
+static void macroCamera(int macroApp,bool open){
+    if(macroApp==11||macroApp==12){if(open)touch(RAM3_CAMERA);else unlink(RAM3_CAMERA);}
+}
 // replacement for CHmiApplicationManager::activateMacroApplication(int macroApp, bool open) (slot 6): closing PDC,
 // SideView or NightVision returns to our hold page if it was on screen (README.md, Parking and other macro apps)
 void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
     const int curApp=g_oeOrigGetActiveApp?((int(*)(void*))g_oeOrigGetActiveApp)(self):-1;
     const bool inMacro=(curApp==10||curApp==11||curApp==12);
-    if(open){
+    if(open){macroCamera(macroApp,true);
         if(!inMacro){
             g_oeMacroSavedHold=entry.holdFocused()?1:0;
             char msg[160];
@@ -91,7 +98,7 @@ void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
     // and other macro apps)
     if(g_oeOrigActivateMacroApp)
         ((void(*)(void*,int,bool))g_oeOrigActivateMacroApp)(self,macroApp,open);
-    if(returnToHold){
+    macroCamera(macroApp,false);if(returnToHold){
         pthread_mutex_lock(&g_oeMu);
         oeEnsureDeferredLocked();
         const unsigned long holdId=g_oeHoldHmiId;

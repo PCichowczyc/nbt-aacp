@@ -92,12 +92,12 @@ static int car_value(const char* path)
     return *d ? atoi(d) : -1;
 }
 
-/* 2: in reverse (or engaged within 1 s), 1: parking assistant on and not left by the driver, 0: neither; our picture
- * must stop at once: without 0.25 s of silence before the camera's stream the unit resets (docs/DECODER.md) */
+/* 2: reverse (or within 1 s of it) or a side camera, 1: parking assistant on and not left, 0: none; our picture must
+ * stop at once: without 0.25 s of silence before a camera's stream the unit resets (docs/DECODER.md) */
 int camera_coming(long long now)
 {
     static long long read_at, reverse_until;
-    static int gear = -1, pdc = -1, dismissed;
+    static int gear = -1, pdc = -1, dismissed, side;
     if (now >= read_at) {
         read_at = now + 20;
         /* the plugin empties the file before writing: no number keeps the last value */
@@ -110,8 +110,9 @@ int camera_coming(long long now)
         if (p >= 0)
             pdc = p;
         dismissed = access(RAM3_PDC_DISMISSED, F_OK) == 0;
+        side = access(RAM3_CAMERA, F_OK) == 0;
     }
-    if (gear == GEAR_REVERSE || now < reverse_until)
+    if (gear == GEAR_REVERSE || now < reverse_until || side)
         return 2;
     return pdc == PDC_ON && !dismissed;
 }
