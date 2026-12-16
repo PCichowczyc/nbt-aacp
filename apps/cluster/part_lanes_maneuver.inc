@@ -31,7 +31,12 @@ void smallArrow(double cx, double angDeg, bool uturnLeft, bool uturnRight, bool 
 }
 void drawLanes(const std::vector<Lane>& lanes) {
     static const double ang[10] = { 0, 0, -45, 45, -90, 90, -135, 135, 0, 0 };
-    const double step = 30, x0 = 141 - step * (lanes.size() - 1) / 2.0;
+    // the HUD's strip is 208 wide (the cluster's 283): centred in it, the last lane never past x 190, the step smaller
+    // when they don't fit (also in the cluster while the HUD gets them)
+    const double n = (double)(lanes.size() < 9 ? lanes.size() : 9), right = g_toHud ? 190 : 265;
+    const double step = n > 1 && (right - 18) / (n - 1) < 30 ? (right - 18) / (n - 1) : 30;
+    double x0 = (g_toHud ? 104 : 141) - step * (n - 1) / 2.0;
+    if (x0 + step * (n - 1) > right) x0 = right - step * (n - 1);
     g_inst = kLanes; g_item = 0x80;
     clearInst(kLanes); colour(kLanes, kColour); lineWidth(kLanes, kLaneLine);
     for (size_t i = 0; i < lanes.size() && i < 9; ++i) {
