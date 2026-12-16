@@ -109,6 +109,12 @@ drops the phone's pictures. When the file goes, the next key frame sets up a new
 decoder mode the page's return gives the phone the video focus again (`NBT_AA_BG_FOCUS`), and both phones then send
 SPS, PPS and a key frame.
 
+The stream is closed in the order of the car's own `dev-nvideocapture`: `VideoStreamFlush` (method 18), the buffers,
+`VideoStreamDestroy`, `VideoClose`. As read in libnmsdk.so, the flush gives the window server no buffers and waits for
+the semaphore of each one. A second stream after a close without the flush, its first picture in any buffer, stalled the
+car's decoder after a few pictures (`VideoDecode` 0x80110053 after 3 s). `VideoStreamCreate` tells the window server sequence 0, so a new stream starts with a new
+`CVideo`'s counter (0) and buffer 0; only `VideoConfigure` on an open stream needs `CVideo + 0x15c` kept.
+
 `nbt_decoder --bench FILE` decodes a recorded stream as fast as possible and prints the rate, without the display.
 
 ## The car's video interface

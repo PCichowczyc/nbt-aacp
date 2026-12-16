@@ -70,6 +70,7 @@ int car_stream_with(int w, int h, uint32_t decoder, uint32_t surfaces, const str
         car_release(0);
         return -1;
     }
+    car_present_restart();
     const struct rect all = {0, 0, (uint32_t)w, (uint32_t)h};
     ((nv_rect_fn)nv_method(nv, NV_SOURCE))(nv, g_car.stream, source ? source : &all);
     ((nv_rect_fn)nv_method(nv, NV_DEST))(nv, g_car.stream, destination ? destination : &all);
@@ -87,9 +88,10 @@ int car_stream(int w, int h) { return car_stream_with(w, h, 0, SURFACES, 0, 0, h
 static void car_release(int streamed)
 {
     void* nv = g_car.nv;
-    int r1 = 0, r2 = 0, r3 = 0;
+    int r0 = 0, r1 = 0, r2 = 0, r3 = 0;
+    /* flush: the window server gives every buffer back before they go (the order of the car's dev-nvideocapture) */
     if (streamed)
-        r1 = ((nv_handle_fn)nv_method(nv, NV_STREAM_DESTROY))(nv, g_car.stream);
+        r0 = ((nv_handle_fn)nv_method(nv, NV_STREAM_FLUSH))(nv, g_car.stream);
     for (int i = 0; i < BUFFERS; ++i)
         if (g_car.buffers[i]) {
             const int r = ((nv_handle_fn)nv_method(nv, NV_BUFFER_DESTROY))(nv, g_car.buffers[i]);
@@ -97,11 +99,13 @@ static void car_release(int streamed)
                 r2 = r;
             g_car.buffers[i] = 0;
         }
+    if (streamed)
+        r1 = ((nv_handle_fn)nv_method(nv, NV_STREAM_DESTROY))(nv, g_car.stream);
     if (g_car.stream)
         r3 = ((nv_handle_fn)nv_method(nv, NV_CLOSE))(nv, g_car.stream);
     g_car.stream = 0;
     g_car.ready = 0;
-    decoder_say("video: stream closed (stream 0x%08x, buffers 0x%08x, close 0x%08x)", r1, r2, r3);
+    decoder_say("video: stream closed (flush 0x%08x, buffers 0x%08x, stream 0x%08x, close 0x%08x)", r0, r2, r1, r3);
 }
 
 /* the window hidden and the stream handed back while the program goes on: the next picture sets up a new one */

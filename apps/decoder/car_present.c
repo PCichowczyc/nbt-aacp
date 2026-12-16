@@ -16,6 +16,8 @@ volatile int g_sub_live, g_sub_failed;
 
 static unsigned long g_turn;
 
+void car_present_restart(void) { g_turn = 0; }
+
 /* a picture handed to the car (VideoRenderFrame's result r) counted for the statistics; sample_us is what the caller
  * timed: VideoRenderFrame for a hardware surface, VideoFrame for a CPU picture */
 static void present_count(int r, int repeat, long long sample_us)

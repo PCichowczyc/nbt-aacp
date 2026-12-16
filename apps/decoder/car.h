@@ -43,7 +43,8 @@ typedef void (*wal_viewport_fn)(void*, unsigned long, unsigned long, unsigned lo
 typedef void (*wal_unview_fn)(void*, unsigned long);
 
 enum { NV_INIT = 0, NV_OPEN = 2, NV_CLOSE = 3, NV_CONFIGURE = 4, NV_FRAME = 5, NV_DECODE = 6, NV_SOURCE = 12,
-       NV_DEST = 13, NV_BUFFER = 14, NV_BUFFER_DESTROY = 15, NV_RENDER = 16, NV_STREAM = 17, NV_STREAM_DESTROY = 20 };
+       NV_DEST = 13, NV_BUFFER = 14, NV_BUFFER_DESTROY = 15, NV_RENDER = 16, NV_STREAM = 17, NV_STREAM_FLUSH = 18,
+       NV_STREAM_DESTROY = 20 };
 enum { FORMAT_NV12 = 1, PICTURE_FRAME = 3, BUFFERS = 3, SURFACES = 4 };
 /* hardware decoding: CConfVideo decoder type 3 = H.264 (NVVADecoderCreate with 16 reference frames), the library's
  * most surfaces (1-20); our handles 1..HW_HANDLES stand for them in FFmpeg's VDPAU frames */
@@ -75,5 +76,6 @@ extern volatile int g_sub_live, g_sub_failed;
 void car_close(void);
 void car_hand_back(void);   /* the window hidden and the stream handed back, the program goes on */
 void car_present(const struct picture* p, int repeat);
+void car_present_restart(void);   /* a new stream: its first picture goes into buffer 0 */
 
 #endif
