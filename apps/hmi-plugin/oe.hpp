@@ -75,6 +75,7 @@ AA_HIDDEN int oeActiveApp();
 AA_HIDDEN int oeHookGetActiveApp(void* self);
 AA_HIDDEN void sideOpened(int activeApp);   // the side cameras opened over our page
 AA_HIDDEN void sideClosed();
+AA_HIDDEN bool sideOverPage(int activeApp);   // they are still open over it
 AA_HIDDEN void oeHookRequestBestState(void* self,unsigned userParam,int requestFocus,int forceStateChange);
 AA_HIDDEN void oeHookRequestBestStateBsp(void* selfBsp,unsigned userParam,int requestFocus,
                                          int forceStateChange);

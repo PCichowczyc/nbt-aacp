@@ -12,11 +12,12 @@ const unsigned char kAsksClose[]={0x83,0xc4,0x10,0x83,0xf8,0x0b,0x0f,0x85,0x0c,0
 }
 void sideOpened(int activeApp){g_sideFrom=activeApp;}
 void sideClosed(){g_sideFrom=-1;}
+bool sideOverPage(int activeApp){return g_sideFrom>=0&&activeApp==g_sideFrom&&access(kLeave,F_OK)!=0;}
 // CHmiApplicationManager::getActiveApplication (slot 3): 11 to the check before the side cameras' close, while its
 // app is still the one they opened over and no key left them (README.md)
 int oeHookGetActiveApp(void* self){
     const int app=((int(*)(void*))g_oeOrigGetActiveApp)(self);
-    if(g_sideFrom<0||app!=g_sideFrom||access(kLeave,F_OK)==0)return app;
+    if(!sideOverPage(app))return app;
     if(memcmp(__builtin_return_address(0),kAsksClose,sizeof kAsksClose)!=0)return app;
     plog("side cameras opened from our page: iDrive closes them, its active app was",app);
     return 11;
