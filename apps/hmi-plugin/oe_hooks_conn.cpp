@@ -74,6 +74,13 @@ int oeActiveApp(){
 static void macroCamera(int macroApp,bool open){
     if(macroApp==11||macroApp==12){if(open)touch(RAM3_CAMERA);else unlink(RAM3_CAMERA);}
 }
+// the side camera's button pressed again after it closed, with our page back: iDrive still counts app 11 as active
+// and closes it once more, which its own side turns into MEDIA and leaves our page
+static bool sideCloseTwice(int macroApp){
+    if(macroApp!=11||access(RAM3_CAMERA,F_OK)==0||!entry.holdFocused())return false;
+    plog("oe hook: side camera closed again with our page on screen, ignored",0);
+    return true;
+}
 // replacement for CHmiApplicationManager::activateMacroApplication(int macroApp, bool open) (slot 6): closing PDC,
 // SideView or NightVision returns to our hold page if it was on screen (README.md, Parking and other macro apps)
 void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
@@ -91,8 +98,8 @@ void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
             ((void(*)(void*,int,bool))g_oeOrigActivateMacroApp)(self,macroApp,open);
         return;
     }
-    const bool returnToHold=(g_oeMacroSavedHold!=0);
-    g_oeMacroSavedHold=0;
+    if(sideCloseTwice(macroApp))return;
+    const bool returnToHold=(g_oeMacroSavedHold!=0);g_oeMacroSavedHold=0;
     {
         char msg[160];
         snprintf(msg,sizeof msg,"oe hook: activateMacroApplication(app=%d, open=0) curApp=%d savedHold=%d",

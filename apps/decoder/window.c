@@ -92,29 +92,34 @@ static int car_value(const char* path)
     return *d ? atoi(d) : -1;
 }
 
+static int g_gear = -1, g_pdc = -1;
+
 /* 2: reverse (or within 1 s of it) or a side camera, 1: parking assistant on and not left, 0: none; our picture must
  * stop at once: without 0.25 s of silence before a camera's stream the unit resets (docs/DECODER.md) */
 int camera_coming(long long now)
 {
     static long long read_at, reverse_until;
-    static int gear = -1, pdc = -1, dismissed, side;
+    static int dismissed, side;
     if (now >= read_at) {
         read_at = now + 20;
         /* the plugin empties the file before writing: no number keeps the last value */
         const int g = car_value(GEAR_FILE), p = car_value(PDC_FILE);
         if (g >= 0) {
-            if (g == GEAR_REVERSE && gear != GEAR_REVERSE)
+            if (g == GEAR_REVERSE && g_gear != GEAR_REVERSE)
                 reverse_until = now + 1000;
-            gear = g;
+            g_gear = g;
         }
         if (p >= 0)
-            pdc = p;
+            g_pdc = p;
         dismissed = access(RAM3_PDC_DISMISSED, F_OK) == 0;
         side = access(RAM3_CAMERA, F_OK) == 0;
     }
-    if (gear == GEAR_REVERSE || now < reverse_until || side)
+    if (g_gear == GEAR_REVERSE || now < reverse_until || side)
         return 2;
-    return pdc == PDC_ON && !dismissed;
+    return g_pdc == PDC_ON && !dismissed;
 }
+
+/* a camera of the parking assistant may be on screen, left by the driver or not (values as of camera_coming) */
+int camera_live(void) { return g_gear == GEAR_REVERSE || g_pdc == PDC_ON; }
 
 #include "apps/decoder/window_policy.inc"

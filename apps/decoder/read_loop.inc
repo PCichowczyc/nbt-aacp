@@ -63,6 +63,7 @@ static void session_close(void)
     } else if (g_car.ready)
         window_set(0);
     ui_unlock(ui);
+    camera_side_session_end();
     decoder_reset();
 }
 

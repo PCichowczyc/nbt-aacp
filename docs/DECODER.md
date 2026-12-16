@@ -103,11 +103,21 @@ for window 1052 at x 6 and 380 of the top row; not for the rear and top view). O
 driving stream, the camera's stream got none (`NEW STREAM ... drivingStream 0`), and the watchdog counted errors
 (`WatchdogInfo::nextError`) and blanked it. With nbt_decoder ended (its stream closed) the cameras worked again.
 
-So while `/fs/ram3/nbt-aa-camera` exists, `camera_side.c` hands the stream back (the display thread paused, the car's
-surfaces and the box's pictures dropped, the stream, its buffers and the decoder closed, FFmpeg's context freed) and
-drops the phone's pictures. When the file goes, the next key frame sets up a new stream as at the first session: in
-decoder mode the page's return gives the phone the video focus again (`NBT_AA_BG_FOCUS`), and both phones then send
-SPS, PPS and a key frame.
+So `camera_side.c` hands the stream back (the display thread paused, the car's surfaces and the box's pictures dropped,
+the stream, its buffers and the decoder closed, FFmpeg's context freed) and drops the phone's pictures:
+
+- when our page was left (`nbt-aa-hidden`) and no camera was on for 1.5 s, so the cameras opened from iDrive find none;
+- when `/fs/ram3/nbt-aa-camera` appears over our page;
+- when the phone's session ends.
+
+Not while a camera is on (reverse, or `PDCStatus` 1): closing our stream then makes the camera's the driving stream in
+the middle of its own end, WalServer stops at `WalServerInterface_NVIDIA.cpp(1526)` and the unit resets (car: the rear
+view, then the side camera, from Multimedia). The stream then stays, hidden, and that side camera goes black as
+described above. It also stays with the notice over iDrive and with `decoder.bgvideo`, which need it.
+
+Back on our page the next key frame sets up a new stream as at the first session: in decoder mode the page's return gives
+the phone the video focus again (`NBT_AA_BG_FOCUS`), and both phones then send SPS, PPS and a key frame. None is set up
+while a camera is coming.
 
 The stream is closed in the order of the car's own `dev-nvideocapture`: `VideoStreamFlush` (method 18), the buffers,
 `VideoStreamDestroy`, `VideoClose`. As read in libnmsdk.so, the flush gives the window server no buffers and waits for

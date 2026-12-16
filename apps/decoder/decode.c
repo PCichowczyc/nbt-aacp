@@ -96,8 +96,9 @@ void decoder_reset(void)
 
 void decode_access_unit(uint8_t* data, size_t size)
 {
-    if (camera_side())
-        return;   /* no stream while a side camera is on: the phone sends a key frame when the page is back */
+    /* no stream now, and none set up while a camera comes: the phone sends a key frame when the page is back */
+    if (camera_side() || (!g_car.ready && camera_coming(decoder_now_ms())))
+        return;
     if (!g_dec && decoder_open() < 0) {
         decoder_say("decoder: FFmpeg H.264 not available");
         g_quit = 1;
