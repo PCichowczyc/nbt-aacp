@@ -112,8 +112,9 @@ the stream, its buffers and the decoder closed, FFmpeg's context freed) and drop
 
 Not while a camera is on (reverse, or `PDCStatus` 1): closing our stream then makes the camera's the driving stream in
 the middle of its own end, WalServer stops at `WalServerInterface_NVIDIA.cpp(1526)` and the unit resets (car: the rear
-view, then the side camera, from Multimedia). The stream then stays, hidden, and that side camera goes black as
-described above. It also stays with the notice over iDrive and with `decoder.bgvideo`, which need it.
+view, then the side camera, from Multimedia). A side camera opened over another one starts its stream 1 s after the
+first one's end at the earliest (car: 1.0 and 9.4 s), so ours goes 0.4 s after it was opened; if that moment is missed or
+reverse is engaged it stays, hidden, and the side camera goes black as described above. It also stays with the notice over iDrive and with `decoder.bgvideo`, which need it.
 
 The same stop came when the side camera opened from the 360 view was closed: iDrive still runs the 360 camera
 (`PDCStatus` 1) while our page is on screen, our new stream played over it, and the 360 camera's end stopped WalServer

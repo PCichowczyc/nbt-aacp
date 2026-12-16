@@ -524,7 +524,7 @@ home's list with its active flag set stays 14, or 1 from Multimedia (car, F11). 
 and the camera page stays without a picture. The hook (`side_close.cpp`) answers 11 to that one check, known by the code
 bytes after the call, while that application is still the same and no key left it. iDrive then closes them itself, on its
 own thread, and the close returns to the hold page as above. Other code gets iDrive's own answer.
-The parking screen opened over them returns to the hold page as well.
+The parking screen opened over them, or they over it, returns to the hold page as well.
 
 ### MEDIA on the hold page
 

@@ -121,5 +121,6 @@ int camera_coming(long long now)
 
 /* a camera of the parking assistant may be on screen, left by the driver or not (values as of camera_coming) */
 int camera_live(void) { return g_gear == GEAR_REVERSE || g_pdc == PDC_ON; }
+int camera_reverse(void) { return g_gear == GEAR_REVERSE; }
 
 #include "apps/decoder/window_policy.inc"

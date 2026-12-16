@@ -73,7 +73,6 @@ int oeActiveApp(){
 // file, else the unit resets when the camera closes (docs/DECODER.md)
 static void macroCamera(int macroApp,bool open){
     if(macroApp==11||macroApp==12){if(open){touch(RAM3_CAMERA);pdcSideCamera();}else unlink(RAM3_CAMERA);}
-    if(open&&macroApp==11&&entry.holdFocused())sideOpened(oeActiveApp());else sideClosed();
 }
 // the side camera's button pressed again after it closed, with our page back: iDrive still counts app 11 as active
 // and closes it once more, which its own side turns into MEDIA and leaves our page
@@ -87,9 +86,10 @@ static bool sideCloseTwice(int macroApp){
 void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
     g_appMgr=self;const int curApp=oeActiveApp();
     const bool inMacro=(curApp==10||curApp==11||curApp==12);
-    if(open){const bool overPage=sideOverPage(curApp);macroCamera(macroApp,true);
+    if(open){macroCamera(macroApp,true);
+        const bool overPage=sideOpened(macroApp,curApp,entry.holdFocused());
         if(!inMacro){
-            g_oeMacroSavedHold=entry.holdFocused()||overPage?1:0;
+            g_oeMacroSavedHold=overPage?1:0;
             char msg[160];
             snprintf(msg,sizeof msg,"oe hook: activateMacroApplication(app=%d, open=1) curApp=%d holdFocused=%d",
                      macroApp,curApp,g_oeMacroSavedHold);
@@ -111,7 +111,7 @@ void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
     // and other macro apps)
     if(g_oeOrigActivateMacroApp)
         ((void(*)(void*,int,bool))g_oeOrigActivateMacroApp)(self,macroApp,open);
-    macroCamera(macroApp,false);if(returnToHold){
+    macroCamera(macroApp,false);sideClosed();if(returnToHold){
         pthread_mutex_lock(&g_oeMu);
         oeEnsureDeferredLocked();
         const unsigned long holdId=g_oeHoldHmiId;

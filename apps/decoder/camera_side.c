@@ -12,9 +12,12 @@
 #include "core/contract/ram3_car.h"
 
 enum { IDLE_MS = 1500 };   /* our page left and no camera on for this long: the camera's own stream is gone too */
+/* a side camera over another one: the first one's stream ends within 0.1 s, the side camera's starts after 1 s */
+enum { GAP_FROM_MS = 400, GAP_TO_MS = 550 };
 
 static int g_hold;         /* no stream of ours: the phone's pictures are dropped */
-static int g_side, g_stay; /* a side camera is on; it came over a camera that was on, the stream stays until it ends */
+static int g_side;         /* a side camera is on */
+static long long g_over_at; /* it came over a camera that was on, since when; 0: it did not */
 static long long g_idle_from;
 
 int camera_side(void) { return g_hold || g_side; }
@@ -51,19 +54,28 @@ void camera_side_session_end(void)
         hand_back("session ended");
 }
 
+/* may the stream go now that a side camera is on: at once, or in the gap between the two cameras' streams */
+static int side_gap(long long now)
+{
+    if (!g_over_at)
+        return 1;
+    const long long since = now - g_over_at;
+    return since >= GAP_FROM_MS && since <= GAP_TO_MS && !camera_reverse();
+}
+
 void camera_side_policy(void)
 {
     const long long now = decoder_now_ms();
     const int side = access(RAM3_CAMERA, F_OK) == 0;
     if (side && !g_side && !g_hold && g_car.ready && camera_live()) {
-        g_stay = 1;
-        decoder_say("camera: side camera over another camera, the stream stays (closing it now resets the unit)");
+        g_over_at = now;
+        decoder_say("camera: side camera over another camera, the stream goes between the two");
     }
     g_side = side;
     if (!side)
-        g_stay = 0;
+        g_over_at = 0;
     const int left = page_left(now);
-    if (!g_hold && ((side && !g_stay) || left))
+    if (!g_hold && ((side && side_gap(now)) || left))
         hand_back(side ? "side camera on" : "our page left");
     else if (g_hold && !side && access(RAM3_HIDDEN, F_OK) != 0) {
         g_hold = 0;
