@@ -73,6 +73,7 @@ int oeActiveApp(){
 // file, else the unit resets when the camera closes (docs/DECODER.md)
 static void macroCamera(int macroApp,bool open){
     if(macroApp==11||macroApp==12){if(open){touch(RAM3_CAMERA);pdcSideCamera();}else unlink(RAM3_CAMERA);}
+    if(open&&macroApp==11&&entry.holdFocused())sideOpened(oeActiveApp());else sideClosed();
 }
 // the side camera's button pressed again after it closed, with our page back: iDrive still counts app 11 as active
 // and closes it once more, which its own side turns into MEDIA and leaves our page

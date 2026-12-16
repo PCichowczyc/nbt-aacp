@@ -72,6 +72,9 @@ AA_HIDDEN void oeHookOnConn1(void* selfSel);
 AA_HIDDEN void oeHookOnConn1Thunk(void* selfConn);
 AA_HIDDEN void oeHookActivateMacroApplication(void* self,int macroApp,bool open);
 AA_HIDDEN int oeActiveApp();
+AA_HIDDEN int oeHookGetActiveApp(void* self);
+AA_HIDDEN void sideOpened(int activeApp);   // the side cameras opened over our page
+AA_HIDDEN void sideClosed();
 AA_HIDDEN void oeHookRequestBestState(void* self,unsigned userParam,int requestFocus,int forceStateChange);
 AA_HIDDEN void oeHookRequestBestStateBsp(void* selfBsp,unsigned userParam,int requestFocus,
                                          int forceStateChange);

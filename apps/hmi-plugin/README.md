@@ -516,6 +516,15 @@ close is not gated on `inMacro`.
 The live `CHmiApplicationManager` is a Meyers singleton in `.bss`, initialized by `movl $vt, addr` (`c7 05 addr vt`);
 the hook finds it that way. It must be called under `g_oeMu` and the SIGSEGV guard.
 
+### Side cameras from our page
+
+Opened from the hold page, the side cameras (macro app 11) do not become iDrive's active application: the first one in
+home's list with its active flag set stays 14, or 1 from Multimedia (car, F11). When their button ends the video,
+`CMacroKeysController::onSideViewStatus` asks `getActiveApplication()` (slot 3), does not get 11, takes them for closed,
+and the camera page stays without a picture. The hook (`side_close.cpp`) answers 11 to that one check, known by the code
+bytes after the call, while that application is still the same and no key left it. iDrive then closes them itself, on its
+own thread, and the close returns to the hold page as above. Other code gets iDrive's own answer.
+
 ### MEDIA on the hold page
 
 Pressing MEDIA while already on the hold page invokes `requestBestState(..., force=1)` because HmiMain3D sees f3 as the

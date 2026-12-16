@@ -163,6 +163,7 @@ static void oeHookAppMgrLocked(const OeMap* maps,int nmaps){
     }
     g_oeOrigGetActiveApp=g_oeAppMgrVtNew[2+3];
     g_oeOrigActivateMacroApp=g_oeAppMgrVtNew[2+6];
+    g_oeAppMgrVtNew[2+3]=(unsigned long)&oeHookGetActiveApp;
     g_oeAppMgrVtNew[2+6]=(unsigned long)&oeHookActivateMacroApplication;
     g_oeAppMgrObj=mgrObj;
     g_oeAppMgrVtOrig=g_oeAppMgrVt;
