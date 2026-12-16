@@ -27,6 +27,10 @@ bool pdcScreenLeft(){
     plog("parking screen left with the PDC still on (our page has the focus): picture shown",0);
     return true;
 }
+// the side camera's button again takes it off without a close of its macro app: our page's focus means it is gone
+void cameraScreenLeft(){
+    if(unlink(RAM3_CAMERA)==0)plog("side camera screen left (our page has the focus): picture shown",0);
+}
 // the gear's text ('{"gear":2}'); reverse after the parking screen was left: hidden at once, iDrive brings the camera
 void pdcGear(const char* text){
     const char* d=text;while(*d&&(*d<'0'||*d>'9'))++d;

@@ -96,6 +96,7 @@ bool Entry::holdFocus(void* self,const bmw::Parcel& p) {
         }
         unlink(kLeave);touch(kRequest);   // the phone for us now (gate-on: it waits for this)
         pdcScreenLeft();                  // with the PDC still on: the driver took the parking screen off
+        cameraScreenLeft();
         if(readStatus(&e->running)==kTxtServiceDown)launchService();   // service not running: start it now
         e->holdView(e->running?"hold state: focus, full screen, picture shown":
                                "hold state: focus, full screen, no session (status)");

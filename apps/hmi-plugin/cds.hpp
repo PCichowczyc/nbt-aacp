@@ -27,6 +27,7 @@ extern AA_HIDDEN long long g_aaLeftMs;
 AA_HIDDEN bool onPdc(void*,const bmw::BasicString<unsigned short>& v);
 // our page got the focus while PDCStatus stays 1: the parking screen is gone, the picture back (true when so)
 AA_HIDDEN bool pdcScreenLeft();
+AA_HIDDEN void cameraScreenLeft();
 AA_HIDDEN void pdcReset();
 AA_HIDDEN void pdcDismissed(bool on);
 AA_HIDDEN bool pdcIsDismissed();

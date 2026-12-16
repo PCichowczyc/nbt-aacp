@@ -92,8 +92,8 @@ reverse.
 
 The side cameras (SideView, the button next to PDC) and night vision change neither the gear nor `PDCStatus`, so
 the same reset came when they closed. The plugin's `activateMacroApplication` hook writes `/fs/ram3/nbt-aa-camera`
-when iDrive opens macro app 11 or 12 (about a second before the camera's stream) and removes it when it closes; while
-it is there the picture goes at once, as in reverse.
+when iDrive opens macro app 11 or 12 (about a second before the camera's stream) and removes it when it closes, or when our page gets the focus back
+(the camera's button pressed again closes no macro app); while it is there the picture goes at once, as in reverse.
 
 `nbt_decoder --bench FILE` decodes a recorded stream as fast as possible and prints the rate, without the display.
 
