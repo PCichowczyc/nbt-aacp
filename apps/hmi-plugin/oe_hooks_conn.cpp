@@ -64,6 +64,11 @@ void oeHookOnConn1Thunk(void* selfConn){
     oeHookOnConn1((char*)selfConn-g_oeSelConnOff);
 }
 
+static void* g_appMgr=0;   // CHmiApplicationManager, from the hook's first call
+// iDrive's active app, or -1: iDrive closes a macro app only when it is that one
+int oeActiveApp(){
+    return g_appMgr&&g_oeOrigGetActiveApp?((int(*)(void*))g_oeOrigGetActiveApp)(g_appMgr):-1;
+}
 // the side cameras (11) and night vision (12) change neither gear nor PDC: the decoder stops the picture on this
 // file, else the unit resets when the camera closes (docs/DECODER.md)
 static void macroCamera(int macroApp,bool open){
@@ -72,7 +77,7 @@ static void macroCamera(int macroApp,bool open){
 // replacement for CHmiApplicationManager::activateMacroApplication(int macroApp, bool open) (slot 6): closing PDC,
 // SideView or NightVision returns to our hold page if it was on screen (README.md, Parking and other macro apps)
 void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
-    const int curApp=g_oeOrigGetActiveApp?((int(*)(void*))g_oeOrigGetActiveApp)(self):-1;
+    g_appMgr=self;const int curApp=oeActiveApp();
     const bool inMacro=(curApp==10||curApp==11||curApp==12);
     if(open){macroCamera(macroApp,true);
         if(!inMacro){

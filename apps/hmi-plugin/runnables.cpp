@@ -54,7 +54,7 @@ void Checker::run() {
         e->showHold("check: focus taken after a show request (NAV: iDrive navigation) -> hold");
         return;
     }
-    plog("check: page left");
+    plog("check: page left, iDrive's active app",oeActiveApp());
     touch(kHidden);                                        // the page was left: hide the picture
 }
 void RedirectCheck::go(unsigned delay) { if(!pending&&e&&e->app&&!e->stopping){pending=true;e->app->post(this,delay);} }
