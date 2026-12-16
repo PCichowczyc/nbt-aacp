@@ -27,7 +27,6 @@ void powerValue(const char* name,const char* file,const bmw::BasicString<unsigne
     if(changed){g_powerChangeMs=now_ms();g_powerShows=0;
                 plog("display / key state changed: the picture is kept in front for 12 s",0);}
 }
-long long g_pdcOffMs=-100000; // when it last went off over Android Auto
 }
 const unsigned short* cdsData(const bmw::BasicString<unsigned short>& v) {
     // data_ points to the UTF-16 text
@@ -50,6 +49,7 @@ bool onGear(void*,const bmw::BasicString<unsigned short>& v){
 bool onHeadlights(void*,const bmw::BasicString<unsigned short>& v){
     cdsLog("controls.headlights",RAM3_HEADLIGHTS,v);return true;}
 // parking assistant over Android Auto (README.md, Parking assistant)
+long long g_pdcOffMs=-100000; // when it last went off over Android Auto
 bool g_pdcFromAa=false;       // the parking assistant came up over the Android Auto picture
 volatile bool g_pdcBack=false; // the parking assistant went off over Android Auto (TargetPoll)
 long long g_pdcReturnUntil=0;  // after the parking assistant's off: iDrive's return expected until then (logged)
@@ -100,8 +100,8 @@ bool onPdc(void*,const bmw::BasicString<unsigned short>& v){
     else if(st==1){
         pdcDismissed(false);
         if(!g_pdcActive){
-            pdcOn();
             g_pdcFromAa=access(kHidden,F_OK)!=0||now_ms()-g_aaLeftMs<3000||now_ms()-g_pdcOffMs<3000;
+            pdcOn();
             plog("parking assistant on, Android Auto was on screen",g_pdcFromAa?1:0);
         }
         g_pdcActive=true;

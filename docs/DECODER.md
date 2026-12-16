@@ -115,6 +115,11 @@ the middle of its own end, WalServer stops at `WalServerInterface_NVIDIA.cpp(152
 view, then the side camera, from Multimedia). The stream then stays, hidden, and that side camera goes black as
 described above. It also stays with the notice over iDrive and with `decoder.bgvideo`, which need it.
 
+The same stop came when the side camera opened from the 360 view was closed: iDrive still runs the 360 camera
+(`PDCStatus` 1) while our page is on screen, our new stream played over it, and the 360 camera's end stopped WalServer
+(window 1024). After a side camera during the parking assistant, or when the assistant came up over iDrive, the plugin
+keeps our picture hidden until 0.7 s after `PDCStatus` 2 (`pdcKeepHidden`).
+
 Back on our page the next key frame sets up a new stream as at the first session: in decoder mode the page's return gives
 the phone the video focus again (`NBT_AA_BG_FOCUS`), and both phones then send SPS, PPS and a key frame. None is set up
 while a camera is coming.

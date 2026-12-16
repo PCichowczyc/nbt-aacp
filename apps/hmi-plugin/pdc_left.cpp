@@ -10,18 +10,31 @@ namespace hmi_plugin {
 namespace {
 int g_gear=-1;                // driving.gear's number, 2 = reverse
 long long g_pdcOnMs=0;        // when PDCStatus last became 1
+bool g_parkCamera=false;      // the parking camera may run behind our page: no picture until PDCStatus 2
 }
 void pdcDismissed(bool on){
     if(on){const int fd=open(RAM3_PDC_DISMISSED,O_WRONLY|O_CREAT|O_TRUNC,0644);if(fd>=0)close(fd);}
     else unlink(RAM3_PDC_DISMISSED);
 }
 bool pdcIsDismissed(){return access(RAM3_PDC_DISMISSED,F_OK)==0;}
-void pdcOn(){g_pdcOnMs=now_ms();}
+// over iDrive our stream was handed back: a new one must not start, nor end, with the parking camera's
+// (docs/DECODER.md, Side cameras)
+void pdcOn(){
+    g_pdcOnMs=now_ms();
+    g_parkCamera=!g_pdcFromAa||access(RAM3_CAMERA,F_OK)==0;
+}
+void pdcSideCamera(){if(g_pdcActive)g_parkCamera=true;}
+bool pdcKeepHidden(){
+    if(!g_pdcActive||!g_parkCamera)return false;
+    g_pdcFromAa=true;   // PDCStatus 2 brings the picture back
+    plog("parking camera may still run behind our page: picture hidden until the PDC is off",0);
+    return true;
+}
 void pdcReset(){pdcDismissed(false);}
 // PDCStatus stays 1 while the sensors stay on, also after BACK took the parking screen off: our page's focus then,
 // not in reverse and not right after the PDC came on, means the parking screen is gone
 bool pdcScreenLeft(){
-    if(!g_pdcActive||g_gear==2||now_ms()-g_pdcOnMs<1500)return false;
+    if(pdcKeepHidden()||!g_pdcActive||g_gear==2||now_ms()-g_pdcOnMs<1500)return false;
     g_pdcActive=false;g_pdcFromAa=false;
     pdcDismissed(true);
     plog("parking screen left with the PDC still on (our page has the focus): picture shown",0);

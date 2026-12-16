@@ -72,7 +72,7 @@ int oeActiveApp(){
 // the side cameras (11) and night vision (12) change neither gear nor PDC: the decoder stops the picture on this
 // file, else the unit resets when the camera closes (docs/DECODER.md)
 static void macroCamera(int macroApp,bool open){
-    if(macroApp==11||macroApp==12){if(open)touch(RAM3_CAMERA);else unlink(RAM3_CAMERA);}
+    if(macroApp==11||macroApp==12){if(open){touch(RAM3_CAMERA);pdcSideCamera();}else unlink(RAM3_CAMERA);}
 }
 // the side camera's button pressed again after it closed, with our page back: iDrive still counts app 11 as active
 // and closes it once more, which its own side turns into MEDIA and leaves our page
@@ -118,8 +118,7 @@ void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
         const long ctxOff=g_oeSvcCtxOff;
         pthread_mutex_unlock(&g_oeMu);
         if(holdId&&svcObj&&ctxOff>=0){
-            g_pdcActive=false;
-            g_pdcFromAa=false;
+            if(!pdcKeepHidden())g_pdcActive=g_pdcFromAa=false;
             g_pdcBack=false;
             g_pdcReturnUntil=0;
             const unsigned long ctx=svcObj+(unsigned long)ctxOff;

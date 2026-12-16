@@ -23,6 +23,8 @@ void tpTitle(TargetPoll& poll) {
 // after the parking assistant (see g_pdcFromAa): iDrive comes back into our app by itself, on the hold state
 void tpParkingReturn(Entry* e,bool running) {
     const long long now=now_ms();
+    // our page is there already: the parking camera's stream ends some 20 ms after PDCStatus 2, our picture after it
+    if(g_pdcBack&&e->holdFocused()&&now-g_pdcOffMs<700)return;
     if(g_pdcBack){
         g_pdcBack=false;
         // diagnostic, log only: nothing below asks whether the parking assistant is on again by now (an off and an
