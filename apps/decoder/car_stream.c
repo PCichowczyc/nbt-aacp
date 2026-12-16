@@ -18,6 +18,8 @@ static struct { void** methods; } g_callback = {g_callback_methods};
 
 static void car_release(int streamed);
 
+enum { CVIDEO_CAPTURE_AT = 0x5c };   /* CVideo: the capture object, only a camera stream has one */
+
 /* the stream is set up: its sizes noted, and native_service told */
 static void car_stream_ready(int w, int h, uint32_t decoder, int out_h)
 {
@@ -47,6 +49,8 @@ int car_stream_with(int w, int h, uint32_t decoder, uint32_t surfaces, const str
         decoder_say("video: VideoOpen failed 0x%08x", r);
         return -1;
     }
+    /* VideoOpen leaves this field as the heap had it, and VideoClose destroys what it points to */
+    *(void**)((uint8_t*)g_car.stream + CVIDEO_CAPTURE_AT) = 0;
     const struct conf_video conf = {(uint32_t)w, (uint32_t)h, 1.0f, (float)g_opt.fps, 0, decoder, 0, 0, 0, 50000000u, 0,
                                     surfaces, STREAM_ID};
     r = ((nv_configure_fn)nv_method(nv, NV_CONFIGURE))(nv, g_car.stream, &conf);

@@ -115,6 +115,11 @@ the semaphore of each one. A second stream after a close without the flush, its 
 car's decoder after a few pictures (`VideoDecode` 0x80110053 after 3 s). `VideoStreamCreate` tells the window server sequence 0, so a new stream starts with a new
 `CVideo`'s counter (0) and buffer 0; only `VideoConfigure` on an open stream needs `CVideo + 0x15c` kept.
 
+`VideoOpen` does not set `CVideo + 0x5c` (the capture object, used by camera streams only), but `VideoClose` destroys
+what it points to. The first stream's memory was clean; the second one's was not, and closing it ended nbt_decoder
+(SIGSEGV in `nvvaDeviceObjectDestroy`, ref 0x48). So the field is cleared right after `VideoOpen`; it is the only one
+of those `CVideo::Destroy()` frees that neither the constructor nor `VideoOpen` sets.
+
 `nbt_decoder --bench FILE` decodes a recorded stream as fast as possible and prints the rate, without the display.
 
 ## The car's video interface
