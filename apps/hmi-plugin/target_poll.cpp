@@ -6,6 +6,7 @@
 #include "apps/hmi-plugin/log.hpp"
 #include "apps/hmi-plugin/oe.hpp"
 #include "apps/hmi-plugin/status.hpp"
+#include "apps/hmi-plugin/later.hpp"
 #include "core/contract/ram3_screen.h"
 #include <fcntl.h>
 #include <string.h>
@@ -114,6 +115,6 @@ void TargetPoll::run() {
     tpPowerChange(e,running);
     tpShowRequest(e,running);
     tpShowRetry(e,running);
-    app->post(this,250);   // 250 ms: show requests (NAV key, parking assistant) take effect quickly
+    postLater(app,this,250);   // 250 ms: show requests (NAV key, parking assistant) take effect quickly
 }
 }

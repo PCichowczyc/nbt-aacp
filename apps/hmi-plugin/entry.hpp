@@ -4,6 +4,7 @@
 #include "apps/hmi-plugin/hidden.hpp"
 #include "apps/hmi-plugin/plugin_app_abi.hpp"
 #include "apps/hmi-plugin/settings.hpp"
+#include "apps/hmi-plugin/later.hpp"
 namespace hmi_plugin {
 class Entry;
 // hold states: nested inert states, 13 up (README.md, Hold states)
@@ -46,7 +47,7 @@ class AA_HIDDEN BackTo : public bmw::Runnable {
 public:
     bmw::PluginApp* app; Entry* e; unsigned bit; const char* name; bool checking;
     BackTo(unsigned b,const char* n):app(0),e(0),bit(b),name(n),checking(false) {}
-    void go(unsigned delay) { if(app){checking=false;app->post(this,delay);} }
+    void go(unsigned delay) { if(app){checking=false;postLater(app,this,delay);} }
     void run();
 };
 // HMI thread, every 250 ms once started: titles and texts by the phone, show requests
@@ -54,7 +55,7 @@ class AA_HIDDEN TargetPoll : public bmw::Runnable {
 public:
     bmw::PluginApp* app; Entry* e; bool active;
     TargetPoll():app(0),e(0),active(false) {}
-    void start() { if(!active&&app){active=true;app->post(this,0);} }
+    void start() { if(!active&&app){active=true;postLater(app,this,0);} }
     void run();
 };
 struct AA_HIDDEN BoxSlot { Entry* e; int i; };

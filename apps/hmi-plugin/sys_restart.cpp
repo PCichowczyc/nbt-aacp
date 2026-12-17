@@ -2,6 +2,7 @@
 #include "apps/hmi-plugin/sys_restart.hpp"
 #include "apps/hmi-plugin/log.hpp"
 #include "apps/hmi-plugin/slot.hpp"
+#include "apps/hmi-plugin/later.hpp"
 #include "core/contract/ram3_package.h"
 #include <fcntl.h>
 #include <spawn.h>
@@ -43,13 +44,13 @@ bool sysRunReset() { return runSlotProgram("nbt_reset","",kSysLog,kSysRc); }
 char g_aboutSlot=0;     // the slot About's button offers: set at About's focus
 char g_pendingSlot=0;   // "Reboot and use slot B / A": set by page 53's focus, cleared by page 33's (plain Reboot)
 bmw::PluginApp* g_sysApp=0;
-void SysPoll::start() { started=mono_s(); if(!active&&g_sysApp){active=true;g_sysApp->post(this,500);} }
+void SysPoll::start() { started=mono_s(); if(!active&&g_sysApp){active=true;postLater(g_sysApp,this,500);} }
 void SysPoll::run() {
     active=false;
     if(!g_sysApp)return;
     int fd=open(kSysRc,O_RDONLY);
     if(fd<0){
-        if(mono_s()-started<20){active=true;g_sysApp->post(this,500);return;}
+        if(mono_s()-started<20){active=true;postLater(g_sysApp,this,500);return;}
         plog("system restart: no result from nbt_reset within 20 s",0);
         sysShow(kTxtSysNoAnswer);g_sysLastRun=-100000;
         return;

@@ -165,6 +165,10 @@ plugin was not loaded from a slot (no such line), `kPkgDir` itself is used.
 - `updateModel(unsigned, const char*)` sets an raDataModel's text, as BMW's own pages fill labels such as "BT Name:".
 - `start()` takes state 0/4 to 1 and starts `PluginAppHandler` (the queue of `post()`ed runnables is served from
   then on); the HMI calls it only when the page is first opened.
+- Delays: `post(runnable, ms)` stores `Sys::now()` + ms, the wall clock (`clock_gettime(0)`, libCoreFramework). When
+  the car set its clock back an hour 3 min after the start (2026-12-17), every poll stood still: the page kept "No
+  phone connected" with Android Auto running, and MENU, BACK and show requests did nothing. `postLater` (later.cpp)
+  waits on the monotonic clock and posts with no delay.
 - `stop()` deactivates if active, finalizes, stops `PluginAppHandler`, waits for its semaphore and unregisters from
   the dispatcher. `~PluginApp` only calls `deactivate()` in state 2 and skips `stop()`.
 - `setProperty(component, property id, value)`: RHMI property ids 1 enabled, 2 selectable, 3 visible (as in

@@ -5,6 +5,7 @@
 #include "apps/hmi-plugin/log.hpp"
 #include "apps/hmi-plugin/oe.hpp"
 #include "apps/hmi-plugin/status.hpp"
+#include "apps/hmi-plugin/later.hpp"
 #include "core/contract/ram3_package.h"
 #include <fcntl.h>
 #include <stdio.h>
@@ -27,7 +28,7 @@ bool showTooEarly() {
     if(!told){told=true;plog("show request held until this many s of uptime (decoder mode)",(int)minUp);}
     return true;
 }
-void KeyWatch::start() { if(!pending&&e&&e->app&&!e->stopping){pending=true;e->app->post(this,100);} }
+void KeyWatch::start() { if(!pending&&e&&e->app&&!e->stopping){pending=true;postLater(e->app,this,100);} }
 void KeyWatch::run() {
     pending=false;
     if(!e||e->stopping||!e->app||!e->holdFocused())return;
@@ -57,7 +58,9 @@ void Checker::run() {
     plog("check: page left, iDrive's active app",oeActiveApp());
     touch(kHidden);                                        // the page was left: hide the picture
 }
-void RedirectCheck::go(unsigned delay) { if(!pending&&e&&e->app&&!e->stopping){pending=true;e->app->post(this,delay);} }
+void RedirectCheck::go(unsigned delay) {
+    if(!pending&&e&&e->app&&!e->stopping){pending=true;postLater(e->app,this,delay);}
+}
 void RedirectCheck::run() {
     pending=false;
     if(!e||e->stopping||!e->app)return;
@@ -81,6 +84,6 @@ void BackTo::run() {
     int fd=open(RAM3_HMI_KEY,O_WRONLY|O_CREAT|O_TRUNC,0644);
     if(fd>=0){if(write(fd,"02\n",3)!=3){}close(fd);}
     checking=true;
-    app->post(this,1200);
+    postLater(app,this,1200);
 }
 }

@@ -20,6 +20,7 @@
 #include "apps/hmi-plugin/call_screen.hpp"
 #include "apps/hmi-plugin/sys_restart.hpp"
 #include "apps/hmi-plugin/oe.hpp"
+#include "apps/hmi-plugin/later.hpp"
 using namespace hmi_plugin;
 namespace hmi_plugin {
 void CdsSubscribe::run() {
@@ -123,10 +124,13 @@ bmw::IPluginApp* startEntry(bmw::PluginApp* app, bool checkSlot) {
     touch(kHidden);   // nothing is shown before the page is opened
     unlink(kShowRequest);                       // a request left from before this HMI start
     plog("app start at create",app->start()?1:0);
-    app->post(&g_oeStart,200);   // OE takeover runs off the plugin-load thread, so HmiMain3D and boot.sh start at once
-    entry.target.active=true;app->post(&entry.target,5000);   // show requests (Start at boot) before the page is opened
+    laterStart();
+    // OE takeover runs off the plugin-load thread, so HmiMain3D and boot.sh start at once
+    postLater(app,&g_oeStart,200);
+    // show requests (Start at boot) before the page is opened
+    entry.target.active=true;postLater(app,&entry.target,5000);
     startTorque(app);
-    g_cds.registered=false;g_cds.app=app;app->post(&g_cds,3000);
+    g_cds.registered=false;g_cds.app=app;postLater(app,&g_cds,3000);
     startThreads(checkSlot);
     return reinterpret_cast<bmw::IPluginApp*>(app);
 }
@@ -195,6 +199,7 @@ void destroy(bmw::IPluginApp* p) {
     bmw::PluginApp* app=reinterpret_cast<bmw::PluginApp*>(p);
     // ~PluginApp skips stop() (it only deactivates in state 2): stop() lets PluginAppHandler drain and unregisters from
     // the dispatcher (no-op if already stopped)
+    laterStop();
     app->stop();
     delete app;
     entry.app=0;

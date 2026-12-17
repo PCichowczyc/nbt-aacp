@@ -6,6 +6,7 @@
 #include "apps/hmi-plugin/log.hpp"
 #include "apps/hmi-plugin/service.hpp"
 #include "apps/hmi-plugin/status.hpp"
+#include "apps/hmi-plugin/later.hpp"
 #include <fcntl.h>
 #include <time.h>
 #include <unistd.h>
@@ -28,9 +29,9 @@ Entry::Entry():app(0),stopping(false),polling(false),running(false),focusMask(0)
     shownRedirectText=0;shownFavEnabled=-1;shownGain=-1;shownDpi=-1;
 }
 void Entry::check(unsigned delay) {
-    if(!checker.pending&&!stopping&&app){checker.pending=true;app->post(&checker,delay);} }
+    if(!checker.pending&&!stopping&&app){checker.pending=true;postLater(app,&checker,delay);} }
 // 5 s: iDrive gives the focus back from the split screen only after about 4.4 s; 2.5 s hid the picture in between
-void Entry::verify() { if(!verifier.pending&&!stopping&&app){verifier.pending=true;app->post(&verifier,5000);} }
+void Entry::verify() { if(!verifier.pending&&!stopping&&app){verifier.pending=true;postLater(app,&verifier,5000);} }
 // counted=false: a show request and its one follow-up (NAV key, parking assistant, AUX) are one per driver action
 // and must not use up the loop guard
 void Entry::hold(const char* why,bool counted) {
@@ -72,9 +73,9 @@ void Entry::run() {
     }
     showStep(text);
     if(menuMask)showModels(false);
-    app->post(this,500);
+    postLater(app,this,500);
 }
-void Entry::startPolling(unsigned delay) { if(!polling&&!stopping){polling=true;app->post(this,delay);} }
+void Entry::startPolling(unsigned delay) { if(!polling&&!stopping){polling=true;postLater(app,this,delay);} }
 void Entry::showHold(const char* why,bool retry) {
     const long long before=lastHoldMs;
     hold(why,false);
