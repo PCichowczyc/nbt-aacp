@@ -94,15 +94,31 @@ void decoder_reset(void)
     pthread_mutex_unlock(&g_box.lock);
 }
 
+/* a new parser gets the phone's last SPS and PPS first: a key frame after a camera comes without them */
+static void param_sets_feed(void)
+{
+    static uint8_t sets[1024 + AV_INPUT_BUFFER_PADDING_SIZE];
+    AVPacket pkt;
+    av_init_packet(&pkt);
+    pkt.data = sets;
+    pkt.size = (int)param_sets_copy(sets);
+    int got = 0;
+    if (pkt.size)
+        avcodec_decode_video2(g_dec, g_frame, &got, &pkt);
+}
+
 void decode_access_unit(uint8_t* data, size_t size)
 {
     /* no stream now, and none set up while a camera comes: the phone sends a key frame when the page is back */
     if (camera_side() || (!g_car.ready && camera_coming(decoder_now_ms())))
         return;
-    if (!g_dec && decoder_open() < 0) {
-        decoder_say("decoder: FFmpeg H.264 not available");
-        g_quit = 1;
-        return;
+    if (!g_dec) {
+        if (decoder_open() < 0) {
+            decoder_say("decoder: FFmpeg H.264 not available");
+            g_quit = 1;
+            return;
+        }
+        param_sets_feed();
     }
     memset(data + size, 0, AV_INPUT_BUFFER_PADDING_SIZE);
     AVPacket pkt;

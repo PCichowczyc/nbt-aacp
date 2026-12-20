@@ -14,6 +14,9 @@ enum { INPUT_SIZE = 1 << 20, AU_SIZE = 1 << 20 };
 void decoder_reset(void);
 void boot_picture(void);
 void decode_access_unit(uint8_t* data, size_t size);
+/* the phone's last SPS and PPS (param_sets.c) */
+void param_sets_note(const uint8_t* nal, size_t len, int type);
+size_t param_sets_copy(uint8_t* out);
 void picture_out(const AVFrame* f);
 /* FIFO bytes: read_session (read_loop.inc) fills and compacts them, feed_scan only reads them */
 extern uint8_t g_input[INPUT_SIZE];
