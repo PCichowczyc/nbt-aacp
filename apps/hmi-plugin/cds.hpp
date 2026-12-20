@@ -35,6 +35,7 @@ AA_HIDDEN void pdcReset();
 AA_HIDDEN void pdcDismissed(bool on);
 AA_HIDDEN bool pdcIsDismissed();
 AA_HIDDEN void pdcOn();
+AA_HIDDEN bool pdcOnAtStart();   // the PDC was on before our start: no parking screen to wait for
 AA_HIDDEN void pdcGear(const char* text);
 AA_HIDDEN bool onCallInfo(void*,const bmw::BasicString<unsigned short>& v);
 // trip computer box: CDS values go to /fs/ram3/nbt-aa-trip, one line "name json" each (README.md, Trip computer box)

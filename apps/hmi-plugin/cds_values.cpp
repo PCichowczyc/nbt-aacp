@@ -93,10 +93,11 @@ bool onPdc(void*,const bmw::BasicString<unsigned short>& v){
         plog(b,g_pdcBack?1:0);
     }
     static int lastSt=-1;
-    const bool again=st==lastSt;
+    const bool again=st==lastSt,first=lastSt<0;
     lastSt=st;
     // the same 1 once more: the parking screen the driver left stays left
     if(st==1&&again&&pdcIsDismissed()){plog("PDC 1 again, parking screen still left",0);}
+    else if(st==1&&first&&pdcOnAtStart()){}
     else if(st==1){
         pdcDismissed(false);
         if(!g_pdcActive){

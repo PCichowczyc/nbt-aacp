@@ -32,6 +32,14 @@ bool pdcKeepHidden(){
     return true;
 }
 void pdcReset(){pdcDismissed(false);}
+// the first PDCStatus since the start is 1: the sensors were on before, no parking screen opened over our page, so
+// it counts as a parking screen left; reverse hides the picture again (pdcGear)
+bool pdcOnAtStart(){
+    if(g_gear==2)return false;
+    pdcDismissed(true);
+    plog("PDC already on at the start, no parking screen: picture shown",0);
+    return true;
+}
 // PDCStatus stays 1 while the sensors stay on, also after BACK took the parking screen off: our page's focus then,
 // not in reverse and not right after the PDC came on, means the parking screen is gone
 bool pdcScreenLeft(){
