@@ -93,6 +93,7 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
 #include "apps/cluster/part_junction.inc"
 #include "apps/cluster/part_arrow_6wa.inc"
 #include "apps/cluster/part_detect.inc"
+#include "apps/cluster/part_lane_rest.inc"
 #include "apps/cluster/part_lanes.inc"
 #include "apps/cluster/part_lanes_maneuver.inc"
 #include "apps/cluster/part_nav.inc"
@@ -153,6 +154,15 @@ static int hudHalo() {
     int v = 6; if (fscanf(f, "%d", &v) != 1) v = 6; fclose(f);
     return v >= 0 && v < 256 ? v : -1;
 }
+// the lane outlines' width: the file "lane-line" (1 to 6), else kLaneLine; read at each new lane row
+namespace {
+int laneLine() {
+    FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/lane-line", "r");
+    if (!f) return kLaneLine;
+    int v = kLaneLine; if (fscanf(f, "%d", &v) != 1 || v < 1 || v > 6) v = kLaneLine; fclose(f);
+    return v;
+}
+}  // namespace
 // HUD arrow fit (scale offsetX offsetY) from the file "hud-geom", for tuning the plane without a rebuild.
 static void loadHudGeom() {
     FILE* f = fopen("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-geom", "r");

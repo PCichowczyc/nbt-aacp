@@ -5,24 +5,31 @@
 
 namespace {
 
-// the finish: a short pole and a chequered flag, three squares by two; side 1 / -1: right / left of the road
+// the finish: a waving chequered flag; side 1 / -1: right / left of the road, which is a slim arrow then
+const double kSquare = 11;
+double wave(int k) { return 3.5 * sin(k * 1.25); }
 void destination(int side) {
-    const double x0 = 106 + side * 24, y0 = Y(92), q = 12, qy = 12 * 0.75 * kStretch;
-    std::vector<Pt> pole; pole.push_back(P(x0 - 2, Y(150))); pole.push_back(P(x0 - 2, y0 - 2)); stroke(pole, 1.8);
+    const double x0 = 92 + side * 28, y0 = Y(74), q = kSquare, h = g_hudArrow ? 10.5 : 14;
+    std::vector<Pt> pole; pole.push_back(P(x0 - 2, y0 - 5)); pole.push_back(P(x0 - 2, Y(168))); stroke(pole, 1.8);
     if (side) {
-        std::vector<V> road; road.push_back(V{116.0 - side * 24, Y(172)}); road.push_back(V{116.0 - side * 24, Y(96)});
-        arrowOutline(road, 6, 20, 16);
+        std::vector<V> road; road.push_back(V{116.0 - side * 28, Y(168)}); road.push_back(V{116.0 - side * 28, Y(96)});
+        arrowOutline(road, 2.5, 14, 9);
     }
-    for (int r = 0; r < 2; ++r)
-        for (int k = 0; k < 3; ++k) {
-            if ((r + k) % 2) continue;
-            std::vector<Pt> sq;
-            sq.push_back(P(x0 + k * q, y0 + r * qy)); sq.push_back(P(x0 + (k + 1) * q, y0 + r * qy));
-            sq.push_back(P(x0 + (k + 1) * q, y0 + (r + 1) * qy)); sq.push_back(P(x0 + k * q, y0 + (r + 1) * qy));
-            polyline(sq, 3);
+    for (int r = 0; r < 4; ++r)
+        for (int k = r % 2; k < 5; k += 2) {
+            const double l = x0 + k * q, t = y0 + r * h, a = wave(k), b = wave(k + 1);
+            std::vector<Pt> sq; sq.push_back(P(l, t + a)); sq.push_back(P(l + q, t + b));
+            sq.push_back(P(l + q, t + h + b)); sq.push_back(P(l, t + h + a)); polyline(sq, 3);
         }
-    std::vector<Pt> frame; frame.push_back(P(x0, y0)); frame.push_back(P(x0 + 3 * q, y0));
-    frame.push_back(P(x0 + 3 * q, y0 + 2 * qy)); frame.push_back(P(x0, y0 + 2 * qy)); stroke(frame, 0.8);
+    for (int e = 0; e < 2; ++e) {                    // its upper and lower edge
+        const double y = y0 + e * 4 * h, d = e ? 1.5 : -1.5;
+        std::vector<Pt> o;
+        for (int k = 0; k <= 5; ++k) o.push_back(P(x0 + k * q, y + wave(k)));
+        for (int k = 5; k >= 0; --k) o.push_back(P(x0 + k * q, y + d + wave(k)));
+        polyline(o, 3);
+    }
+    std::vector<Pt> end; end.push_back(P(x0 + 5 * q, y0 + wave(5))); end.push_back(P(x0 + 5 * q, y0 + 4 * h + wave(5)));
+    stroke(end, 0.8);
 }
 const double* strokes(char c, int& n);               // the DIN road-sign figures (part_picture.inc)
 // the exit number at the roundabout's lower left, where the arrow (counter-clockwise from the bottom) passes only on
@@ -56,18 +63,16 @@ void drawManeuver(int type, bool hasAngle, long long angle, const std::string& e
     switch (plainTurn(type)) {
         case 3: case 25: forkArrow(-1); break;               // keep left, fork left
         case 4: case 26: forkArrow(1); break;                // keep right, fork right
-        case 5: turnArrow(-45); break;                       // slight left
-        case 6: turnArrow(45); break;                        // slight right
+        case 5: case 21: turnArrow(-45); break;              // slight left, exit slightly left
+        case 6: case 22: turnArrow(45); break;               // slight right, exit slightly right
         case 7: turnArrow(-90); break;                       // turn left
         case 8: turnArrow(90); break;                        // turn right
         case 9: turnArrow(-135); break;                      // sharp left
         case 10: turnArrow(135); break;                      // sharp right
         case 11: uTurn(true); break;
         case 12: uTurn(false); break;
-        case 21: case 23: rampArrow(-1, type == 23); break;  // exit left
-        case 22: case 24: rampArrow(1, type == 24); break;   // exit right
-        case 27: mergeArrow(-1); break;
-        case 28: mergeArrow(1); break;
+        case 23: case 27: rampArrow(-1); break;              // exit left, merge left
+        case 24: case 28: rampArrow(1); break;               // exit right, merge right
         case 29: mergeBoth(116, Y(164), Y(112), Y(78), kHalf, 28, 25, g_hudArrow ? 3 : 2); break;   // side unknown
         case 37: case 47: case 48: ferryBoat(); break;
         case 38: case 49: case 50: ferryTrain(); break;
@@ -79,6 +84,8 @@ void drawManeuver(int type, bool hasAngle, long long angle, const std::string& e
                 exitDeg = hasAngle ? (double)angle - 180.0 : 0.0;
                 dir = 1;
             }
+            if (!hasAngle && !exitNo && (type == 43 || type == 45)) { roundEntry(dir); break; }
+            if (!hasAngle && !exitNo && (type == 44 || type == 46)) { roundExit(dir); break; }
             exitDigit(roundabout(exitDeg, dir, exits), exitNo);
             break;
         }

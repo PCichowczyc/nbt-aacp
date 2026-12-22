@@ -121,7 +121,7 @@ V roundabout(double exitDeg, int dir, const std::string& others = "") {
     while (sweep > 360.0) sweep -= 360.0;
     // turning back: entry right of the bottom, exit left of it, shorter, the ring higher; else the arrow overlaps
     // itself (the HUD cuts the overlap out) and its head points out of the plane
-    g_rbUturn = sweep > 300.0; const double entryDeg = g_rbUturn ? 180.0 + dir * 25.0 : 180.0;
+    g_rbUturn = sweep > 330.0; const double entryDeg = g_rbUturn ? 180.0 + dir * 25.0 : 180.0;
     g_rbSweep = sweep; if (g_rbUturn) { exitDeg = 180.0 - dir * 25.0; sweep = 310.0; }
     const V c = g_hudArrow ? V{112, Y(g_rbUturn ? 112 : 122)} : V{116, Y(116)};
     circle(c, kRing, 1.6);

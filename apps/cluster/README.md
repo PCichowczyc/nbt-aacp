@@ -65,9 +65,10 @@ instance 0x17 with an error. Either finding selects the 6WA. `--6wa` and `--6wb`
   direction to take, `/` between the directions of one lane). A direction to take is a filled arrow, the others an
   outline; grey was invisible. A lane is one sign (`part_lanes.inc`): a shaft with a branch for every direction. Each
   sign takes the width it needs; when a row is wider than the strip, all of it is drawn smaller.
-- Every `Maneuver` type of Google's car library (0 to 50) has its shape (`part_junction.inc`): forks and keep left /
-  right as a Y, exits leaving a straight road, merges joining one, ferries. The road not taken is a thin line. Type 29
-  is a merge with the side unknown (two roads become one); it was drawn as a roundabout before.
+- Every `Maneuver` type of Google's car library (0 to 50) has the shape of Google's own icon table (Navigation SDK,
+  turn-by-turn feed; `part_junction.inc`): an exit and a merge to one side are one sign, a slight exit is a slight turn.
+  The road not taken is a thin line. Type 29 is a merge with the side unknown; it was drawn as a roundabout before.
+- The direction to take in a lane has no outline (`part_lane_rest.inc`); the file `lane-line` sets the outlines' width.
 
 ## Bitmaps
 

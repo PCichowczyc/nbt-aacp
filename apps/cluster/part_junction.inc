@@ -25,23 +25,33 @@ void forkArrow(int s) {
     bendTo(p, V{x, Y(116)}, V{x + s * 26, Y(92)});
     arrowOutline(p);
 }
-// a ramp: the road goes on straight, the arrow leaves it
-void rampArrow(int s, bool wide) {
+// an exit, or a merge to one side: the road goes on straight, the arrow leaves it (Google has one sign for both)
+void rampArrow(int s) {
     const double x = 116 - s * 16;
     std::vector<V> road; road.push_back(V{x, Y(144)}); road.push_back(V{x, Y(56)});
     thinRoad(road);
     std::vector<V> p; p.push_back(V{x, Y(172)}); p.push_back(V{x, Y(144)});
-    bendTo(p, V{x, Y(118)}, wide ? V{x + s * 36, Y(104)} : V{x + s * 28, Y(94)});
+    bendTo(p, V{x, Y(114)}, V{x + s * 36, Y(100)});
     arrowOutline(p);
 }
-// merging to the side s: the arrow comes from the other side onto the straight road
-void mergeArrow(int s) {
-    std::vector<V> road; road.push_back(V{116, Y(172)}); road.push_back(V{116, Y(110)});
-    thinRoad(road);
-    std::vector<V> p; p.push_back(V{116.0 - s * 38, Y(172)}); p.push_back(V{116.0 - s * 38, Y(160)});
-    bendTo(p, V{116.0 - s * 38, Y(146)}, V{116.0 - s * 19, Y(130)});
-    bendTo(p, V{116, Y(114)}, V{116, Y(96)});
-    p.push_back(V{116, Y(80)});
+// into a roundabout, its exit unknown: a quarter of the ring; dir as in roundabout()
+void roundEntry(int dir) {
+    const V c = { 116.0 + dir * 8, Y(118) };
+    circle(c, kRing, 1.6);
+    std::vector<V> p; p.push_back(V{c.x, Y(172)});
+    for (int t = 0; t <= 75; t += 15) p.push_back(atR(c, 180 + dir * t, kRing));
+    p.push_back(V{c.x - dir * kRing, c.y - 8});
+    arrowOutline(p, 6.5, 22, 17);
+}
+// out of a roundabout: the arrow leaves the ring, which goes on as a thin arc
+void roundExit(int dir) {
+    const V c = { 116.0 - dir * 34, Y(150) };
+    std::vector<V> ring;
+    for (int t = -10; t <= 60; t += 10) ring.push_back(atR(c, dir * t, 42));
+    thinRoad(ring);
+    std::vector<V> p; p.push_back(V{112.0 + dir * 24, Y(172)}); p.push_back(V{112.0 + dir * 24, Y(160)});
+    bendTo(p, V{112.0 + dir * 24, Y(142)}, V{112.0 + dir * 10, Y(126)});
+    bendTo(p, V{112, Y(112)}, V{112, Y(92)});
     arrowOutline(p);
 }
 // two roads become one, the side unknown: one shape with two legs; join = where the legs' middle lines meet

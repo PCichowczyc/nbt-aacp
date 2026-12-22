@@ -92,19 +92,26 @@ std::vector<V> laneSign(int all, int draw) {
     o.push_back(V{kShaft, kFoot});
     return o;
 }
-void drawSign(const std::vector<V>& sign, double x, double scale, int type) {
+std::vector<V> placed(const std::vector<V>& sign, double x, double scale) {
+    std::vector<V> o;
+    for (size_t i = 0; i < sign.size(); ++i)
+        o.push_back(V{x + sign[i].x * scale, kFoot - (kFoot - sign[i].y) * scale});
+    return o;
+}
+void drawSign(const std::vector<V>& sign, int type) {
     std::vector<Pt> o;
-    for (size_t i = 0; i < sign.size(); ++i) o.push_back(P(x + sign[i].x * scale, kFoot - (kFoot - sign[i].y) * scale));
+    for (size_t i = 0; i < sign.size(); ++i) o.push_back(P(sign[i].x, sign[i].y));
     if (type == 2) o.push_back(o[0]);
     polyline(o, type);
 }
+int laneLine();                                      // nbt_cluster.cpp: the file "lane-line", else kLaneLine
 double edge(const std::vector<V>& sign, double side) {   // how far it reaches to that side
     double m = 0;
     for (size_t i = 0; i < sign.size(); ++i) if (sign[i].x * side > m) m = sign[i].x * side;
     return m + 1.5;                                  // half the outline
 }
 // the lanes in the flat strip 0x23 (cluster 283 x 40, HUD 208 x 32) above the info line: a direction to take is filled,
-// the sign an outline (grey was invisible); each as wide as it needs, all smaller when they don't fit
+// the others an outline (grey was invisible); each as wide as it needs, all smaller when they don't fit
 void drawLanes(const std::vector<Lane>& lanes) {
     const double room = g_toHud ? 202 : 277, middle = g_toHud ? 104 : 141;
     const size_t n = lanes.size();
@@ -117,14 +124,19 @@ void drawLanes(const std::vector<Lane>& lanes) {
     if (gap > 13) gap = 13;
     if (gap < 4) { gap = 4; scale = (room - gap * (n - 1)) / sum; if (scale > 1) scale = 1; }
     g_inst = kLanes; g_item = 0x80;
-    clearInst(kLanes); colour(kLanes, kColour); lineWidth(kLanes, scale < 0.75 ? 2 : kLaneLine);
+    clearInst(kLanes); colour(kLanes, kColour); lineWidth(kLanes, (uint8_t)laneLine());
     double x = middle - (sum * scale + gap * (n - 1)) / 2;
     for (size_t i = 0; i < n; ++i) {
         const Lane l = lanes[i];
         const std::vector<V> sign = laneSign(l.all, l.all);
         x += edge(sign, -1) * scale;
-        if (l.take < 0 || isShared(l.all)) drawSign(sign, x, scale, 2);
-        if (l.take >= 0) drawSign(laneSign(l.all, 1 << l.take), x, scale, 3);
+        const std::vector<V> whole = placed(sign, x, scale);
+        if (l.take < 0) drawSign(whole, 2);
+        else {
+            const std::vector<V> taken = placed(laneSign(l.all, 1 << l.take), x, scale);
+            if (isShared(l.all)) drawRest(whole, taken);
+            drawSign(taken, 3);
+        }
         x += edge(sign, 1) * scale + gap;
     }
     g_inst = kDraw;
