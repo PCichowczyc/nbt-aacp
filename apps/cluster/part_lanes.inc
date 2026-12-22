@@ -26,14 +26,19 @@ std::vector<Lane> parseLanes(const std::string& s) {
 const double kShaft = 3, kFoot = 35;                 // half the shaft's width, its lower end
 bool has(int all, int shape) { return ((all >> shape) & 1) != 0; }
 bool isShared(int all) { return (all & (all - 1)) != 0; }
-// the height where a direction leaves the shaft; several on one side make room for each other
+// straight on with two branches on one side: its head is smaller then, to leave them room
+bool isCrowded(int all) {
+    const int left = all & 0x154, right = all & 0x2A8;
+    return has(all, 1) && (isShared(left) || isShared(right));
+}
+// the height where a direction leaves the shaft: below the head of straight on, several on one side below each other
 double kneeOf(int all, int shape) {
-    const int right = shape % 2;
+    const int right = shape % 2; const bool ahead = has(all, 1);
     if (!isShared(all)) return shape >= 8 ? 14 : shape >= 6 ? 12 : 21;
-    if (shape >= 8) return has(all, 1) ? 16 : 6.5;
-    if (shape >= 6) return has(all, 4 + right) ? 18 : 14;
+    if (shape >= 8) return !ahead ? 6.5 : isCrowded(all) ? 14 : 19;
+    if (shape >= 6) return has(all, 4 + right) ? 18 : ahead ? 19.5 : 14;
     if (shape >= 4) return has(all, 6 + right) ? 9 : has(all, 2 + right) || has(all, 8 + right) ? 26 : 24;
-    return !has(all, 4 + right) ? 25 : has(all, 1) ? 22 : 18;
+    return !has(all, 4 + right) ? (ahead ? 28 : 25) : ahead ? 23.5 : 18;
 }
 // a branch from its lower to its upper edge, as on the right side; endX: where the upper edge meets the shaft
 void addBranch(std::vector<V>& o, int all, int shape, double endX, double side) {
@@ -81,7 +86,7 @@ void addSide(std::vector<V>& o, int all, int draw, double side) {
 }
 // the outline of the directions draw in one piece, placed as in the lane with the directions all; x 0 = the shaft
 std::vector<V> laneSign(int all, int draw) {
-    const double base = isShared(all) ? 9 : 14, tip = isShared(all) ? 6 : 8, wide = isShared(all) ? 6 : 7;
+    const double base = isCrowded(all) ? 11 : 14, tip = base - 6, wide = isCrowded(all) ? 5.5 : 7;
     std::vector<V> o; o.push_back(V{-kShaft, kFoot});
     addSide(o, all, draw, -1);
     if (has(draw, 1)) {
