@@ -28,8 +28,7 @@ bool has(int all, int shape) { return ((all >> shape) & 1) != 0; }
 bool isShared(int all) { return (all & (all - 1)) != 0; }
 // straight on with two branches on one side: its head is smaller then, to leave them room
 bool isCrowded(int all) {
-    const int left = all & 0x154, right = all & 0x2A8;
-    return has(all, 1) && (isShared(left) || isShared(right));
+    return has(all, 1) && (isShared(all & 0x154) || isShared(all & 0x2A8));
 }
 // the height where a direction leaves the shaft: below the head of straight on, several on one side below each other
 double kneeOf(int all, int shape) {
@@ -37,13 +36,15 @@ double kneeOf(int all, int shape) {
     if (!isShared(all)) return shape >= 8 ? 14 : shape >= 6 ? 12 : 21;
     if (shape >= 8) return !ahead ? 6.5 : isCrowded(all) ? 14 : 19;
     if (shape >= 6) return has(all, 4 + right) ? 18 : ahead ? 19.5 : 14;
-    if (shape >= 4) return has(all, 6 + right) ? 9 : has(all, 2 + right) || has(all, 8 + right) ? 26 : 24;
+    if (shape >= 4) return has(all, 6 + right) ? 9 : has(all, 2 + right) || has(all, 8 + right) ? 26 : 23;
     return !has(all, 4 + right) ? (ahead ? 28 : 25) : ahead ? 23.5 : 18;
 }
 // a branch from its lower to its upper edge, as on the right side; endX: where the upper edge meets the shaft
 void addBranch(std::vector<V>& o, int all, int shape, double endX, double side) {
     const bool shared = isShared(all);
-    const double k = kneeOf(all, shape), h = kShaft, tip = shared ? 6 : 8, wide = shared || shape >= 6 ? 5.5 : 7;
+    const bool side90 = shared && shape / 2 == 2;    // whole pixels, a neck before the head: else the HUD blurs it
+    const double k = kneeOf(all, shape), h = kShaft, tip = side90 ? 7 : shared ? 6 : 8;
+    const double wide = side90 ? (isCrowded(all) ? 5 : 6) : shared || shape >= 6 ? 5.5 : 7;
     std::vector<V> b;
     if (shape >= 8) {
         const double end = k + (shared ? 3 : 6);
@@ -52,7 +53,7 @@ void addBranch(std::vector<V>& o, int all, int shape, double endX, double side) 
         b.push_back(V{10 + h, end}); b.push_back(V{10 + h, k - h}); b.push_back(V{endX, k - h});
     } else {
         const double a = (shape / 2) * 45 * kPi / 180, sn = sin(a), cs = cos(a);
-        const double len = shape == 4 || shape == 5 ? (shared ? 8 : 7) : shared || shape >= 6 ? 11 : 7;
+        const double len = shape == 4 || shape == 5 ? (shared ? 10 : 7) : shared || shape >= 6 ? 11 : 7;
         const bool bevel = shape >= 6 && endX < 0;                          // else the corner is a long spike
         const double low = (h - h * cs) / sn, up = ((bevel ? 0 : endX) + h * cs) / sn;  // along the edges from the knee
         const V m = { sn * len, k - cs * len };                             // the head's middle
@@ -111,8 +112,7 @@ void drawSign(const std::vector<V>& sign, int type) {
 }
 int laneLine();                                      // nbt_cluster.cpp: the file "lane-line", else kLaneLine
 double edge(const std::vector<V>& sign, double side) {   // how far it reaches to that side
-    double m = 0;
-    for (size_t i = 0; i < sign.size(); ++i) if (sign[i].x * side > m) m = sign[i].x * side;
+    double m = 0; for (size_t i = 0; i < sign.size(); ++i) if (sign[i].x * side > m) m = sign[i].x * side;
     return m + 1.5;                                  // half the outline
 }
 // the lanes in the flat strip 0x23 (cluster 283 x 40, HUD 208 x 32) above the info line: a direction to take is filled,
@@ -128,17 +128,17 @@ void drawLanes(const std::vector<Lane>& lanes) {
     double gap = n > 1 ? (room - sum) / (n - 1) : 0, scale = 1;
     if (gap > 13) gap = 13;
     if (gap < 4) { gap = 4; scale = (room - gap * (n - 1)) / sum; if (scale > 1) scale = 1; }
-    g_inst = kLanes; g_item = 0x80;
-    clearInst(kLanes); colour(kLanes, kColour); lineWidth(kLanes, (uint8_t)laneLine());
+    g_inst = kLanes; g_item = 0x80; clearInst(kLanes); colour(kLanes, kColour); lineWidth(kLanes, (uint8_t)laneLine());
     double x = middle - (sum * scale + gap * (n - 1)) / 2;
     for (size_t i = 0; i < n; ++i) {
         const Lane l = lanes[i];
         const std::vector<V> sign = laneSign(l.all, l.all);
         x += edge(sign, -1) * scale;
-        const std::vector<V> whole = placed(sign, x, scale);
+        const double at = floor(x + 0.5);            // the same rounding left and right of the shaft
+        const std::vector<V> whole = placed(sign, at, scale);
         if (l.take < 0) drawSign(whole, 2);
         else {
-            const std::vector<V> taken = placed(laneSign(l.all, 1 << l.take), x, scale);
+            const std::vector<V> taken = placed(laneSign(l.all, 1 << l.take), at, scale);
             if (isShared(l.all)) drawRest(whole, taken);
             drawSign(taken, 3);
         }
