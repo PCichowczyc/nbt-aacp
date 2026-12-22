@@ -145,7 +145,7 @@ The maneuver type is an `androidx.car.app.navigation.model.Maneuver` `TYPE_*` va
 is small and in RAM. The first step is the next maneuver and the second step is the maneuver after it.
 
 Lanes of a step are the repeated field 3, each lane holding repeated LaneDirection `{1 shape, 2 highlighted}`. They are
-written as a text such as `4h,1o,1o`, from left to right. Per lane the highlighted direction is used, else the first.
+written as a text such as `4o,1o/5h`, from left to right, with `/` between the directions of one lane.
 Shapes: 1 straight, 2 and 3 slight, 4 and 5 normal, 6 and 7 sharp, 8 and 9 u-turn left and right. `h` is highlighted,
 `o` is other.
 

@@ -50,7 +50,7 @@ void destination6wa() {
     polyline(flag, 3);
 }
 void drawManeuver6wa(int type, bool hasAngle, long long angle, const std::string& exits = "") {
-    switch (type) {
+    switch (plainTurn(type)) {
         case 3: case 5: turnArrow6wa(-45); break;
         case 4: case 6: turnArrow6wa(45); break;
         case 7: turnArrow6wa(-90); break;
@@ -59,9 +59,10 @@ void drawManeuver6wa(int type, bool hasAngle, long long angle, const std::string
         case 10: turnArrow6wa(135); break;
         case 11: uTurn6wa(true); break;
         case 12: uTurn6wa(false); break;
-        case 13: case 15: case 17: case 19: case 21: case 23: case 25: case 27: turnArrow6wa(-35); break;
-        case 14: case 16: case 18: case 20: case 22: case 24: case 26: case 28: turnArrow6wa(35); break;
-        case 29: case 30: case 31: case 32: case 33: case 34: case 35: case 43: case 44: case 45: case 46: {
+        case 21: case 23: case 25: case 27: turnArrow6wa(-35); break;
+        case 22: case 24: case 26: case 28: turnArrow6wa(35); break;
+        case 29: mergeBoth(86, 100, 72, 56, 7, 20, 18, 3); break;
+        case 30: case 31: case 32: case 33: case 34: case 35: case 43: case 44: case 45: case 46: {
             double exitDeg = hasAngle ? 180.0 - (double)angle : 0.0;
             if (type == 32 || type == 33 || type == 43 || type == 44) exitDeg = hasAngle ? (double)angle - 180.0 : 0.0;
             roundabout6wa(exitDeg, exits);

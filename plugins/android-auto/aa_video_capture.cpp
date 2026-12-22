@@ -54,7 +54,7 @@ struct NavInfo {
     long long exit_angle;
     bool has_angle;
     int exit_number;    // roundabout exit to take (0 = none)
-    std::string road, dist_text, road2, lanes; // lanes: "4h,1o,1o" (see nav_status)
+    std::string road, dist_text, road2, lanes; // lanes: "1o/5h,1o" (see nav_status)
     unsigned seq;       // incremented on every write
     NavInfo()
         : status(0), type(0), unit(0), type2(-1), dist_m(-1), exit_angle(0), has_angle(false), exit_number(0), seq(0)
@@ -192,7 +192,7 @@ std::string pb_str(const uint8_t* p, size_t len, unsigned num)
 
 void nav_write()
 {
-    char buf[512];
+    char buf[1024];
     ++g_nav.seq;
     int n = snprintf(buf, sizeof(buf),
                      "seq=%u\nstatus=%d\ntype=%d\nangle=%lld\nhas_angle=%d\ndist_m=%lld\ndist_text=%s\nunit=%d\nroad=%s\n"
@@ -201,7 +201,7 @@ void nav_write()
                      g_nav.dist_text.c_str(), g_nav.unit, g_nav.road.substr(0, 120).c_str(), g_nav.type2,
                      g_nav.road2.substr(0, 120).c_str(), g_nav.lanes.c_str(),
                      g_nav.exit_number);
-    if (n <= 0)
+    if (n <= 0 || n >= (int)sizeof(buf))
         return;
     int fd = open(RAM3_NAV_STATE ".tmp", O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0)
@@ -240,33 +240,26 @@ void nav_status(uint16_t id, const uint8_t* b, size_t len, void*)
                 g_nav.has_angle = true;
             }
         }
-        if (pb_sub(st, sn, 2, &d, &n)) // road
-            g_nav.road = pb_str(d, n, 1);
-        // lanes of this step as text such as "4h,1o,1o", see README.md, "Navigation status"
+        g_nav.road = pb_sub(st, sn, 2, &d, &n) ? pb_str(d, n, 1) : std::string(); // road, none: not the last step's
+        // lanes of this step as text such as "4h,1o/5o,1o", see README.md, "Navigation status"
         g_nav.lanes.clear();
         {
             const uint8_t* ln;
             size_t lnn;
             for (unsigned li = 0; li < 10 && pb_sub_nth(st, sn, 3, li, &ln, &lnn); ++li) {
-                int shape = -1;
-                bool hl = false;
+                std::string lane;   // every direction of the lane: "1o/5h"
                 const uint8_t* dd;
                 size_t dn;
                 for (unsigned di = 0; di < 6 && pb_sub_nth(ln, lnn, 1, di, &dd, &dn); ++di) {
                     long long sh = 0, h = 0;
                     pb_int(dd, dn, 1, &sh);
                     pb_int(dd, dn, 2, &h);
-                    if (h) {
-                        shape = (int)sh;
-                        hl = true;
-                        break;
-                    }
-                    if (shape < 0)
-                        shape = (int)sh;
+                    char t[8];
+                    snprintf(t, sizeof(t), "%s%d%c", lane.empty() ? "" : "/", sh >= 0 && sh <= 9 ? (int)sh : 0,
+                             h ? 'h' : 'o');
+                    lane += t;
                 }
-                char t[8];
-                snprintf(t, sizeof(t), "%s%d%c", g_nav.lanes.empty() ? "" : ",", shape < 0 ? 0 : shape, hl ? 'h' : 'o');
-                g_nav.lanes += t;
+                g_nav.lanes += (g_nav.lanes.empty() ? "" : ",") + (lane.empty() ? std::string("0o") : lane);
             }
         }
         // the second step is the maneuver after the next one

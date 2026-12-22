@@ -61,8 +61,12 @@ instance 0x17 with an error. Either finding selects the 6WA. `--6wa` and `--6wb`
   are stretched by 1.5; without it the arrows look squashed and their upper part vanishes behind the horizon.
 - Everything is raised by 32 units; lower arrows sat too low.
 - A frame drawn on the very edge of an area is cut off; test frames sit 5 px inside.
-- Lanes: the shapes are digits (as in the `lanes=` line of `nav.state`, for example `4h,1o,1o`: shape, then `h` for a
-  lane to take). A lane to take is a filled arrow, the others an outline; grey was invisible.
+- Lanes: the shapes are digits (as in the `lanes=` line of `nav.state`, for example `4o,1o/5h`: shape, then `h` for the
+  direction to take, `/` between the directions of one lane). A direction to take is a filled arrow, the others an
+  outline; grey was invisible. A lane with more directions has them all on one shaft, the one to take on top.
+- Every `Maneuver` type of Google's car library (0 to 50) has its shape (`part_junction.inc`): forks and keep left /
+  right as a Y, exits leaving a straight road, merges joining one, ferries. The road not taken is a thin line. Type 29
+  is a merge with the side unknown (two roads become one); it was drawn as a roundabout before.
 
 ## Bitmaps
 

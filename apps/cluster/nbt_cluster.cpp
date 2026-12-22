@@ -90,6 +90,7 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
 
 #include "apps/cluster/part_commands.inc"
 #include "apps/cluster/part_arrow.inc"
+#include "apps/cluster/part_junction.inc"
 #include "apps/cluster/part_arrow_6wa.inc"
 #include "apps/cluster/part_detect.inc"
 #include "apps/cluster/part_lanes_maneuver.inc"
@@ -325,10 +326,10 @@ int main(int argc, char** argv) {
             n.road = ((t - t0) / 20000) % 2 ? "B 40 Fulda" : "A 66 Frankfurt";   // shield changes every 20 s
             n.lanes = "1o,1o,3h,3h"; n.speedLimit = 50;
             if (tour) {                                   // --tour: a new maneuver every 6 s
-                static const int ty[] = { 4, 7, 8, 29, 11, 39 };
+                static const int ty[] = { 4, 7, 8, 35, 11, 39 };
                 const int k = (int)(((t - t0) / 6000) % 6);
-                n.type = ty[k]; n.hasAngle = ty[k] == 29; n.angle = 270; n.exits = ty[k] == 29 ? "90,180,270" : "";
-                n.exitNo = ty[k] == 29 ? 3 : 0;
+                n.type = ty[k]; n.hasAngle = ty[k] == 35; n.angle = 270; n.exits = ty[k] == 35 ? "90,180,270" : "";
+                n.exitNo = ty[k] == 35 ? 3 : 0;
             }
         } else haveNav = readNav(n);
         static int tracedSeq = -1;

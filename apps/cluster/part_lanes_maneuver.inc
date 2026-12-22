@@ -5,32 +5,49 @@
 
 namespace {
 
-struct Lane { int shape; bool take; };
-std::vector<Lane> parseLanes(const std::string& s) {      // shape digit, then h for a lane to take: "4h,1o,1o"
+struct Lane { std::vector<int> other; int take; };        // its directions not to take, the one to take or -1
+// a shape digit, then h for the direction to take; '/' between a lane's directions: "1o/5h,1o"
+std::vector<Lane> parseLanes(const std::string& s) {
     std::vector<Lane> v;
     size_t i = 0;
     while (i < s.size()) {
         size_t e = s.find(',', i); if (e == std::string::npos) e = s.size();
-        if (e > i) { Lane l; l.shape = atoi(s.c_str() + i); l.take = s[e - 1] == 'h'; v.push_back(l); }
+        Lane l; l.take = -1;
+        for (size_t k = i; k + 1 < e; k += 3) {
+            const int shape = s[k] >= '0' && s[k] <= '9' ? s[k] - '0' : 1;
+            if (s[k + 1] == 'h') l.take = shape; else l.other.push_back(shape);
+        }
+        if (e > i) v.push_back(l);
         i = e + 1;
     }
     return v;
 }
-// lane row in the flat strip 0x23 (283 x 40) above the cluster's info line, where the iDrive navigation shows lanes:
-// a filled arrow is a lane to take, an outline the others (grey was invisible)
-void smallArrow(double cx, double angDeg, bool uturnLeft, bool uturnRight, bool take) {
-    const double base = 35, knee = 21;
-    const int type = take ? 3 : 2;
-    std::vector<V> p; p.push_back(V{cx, base});
-    if (uturnLeft || uturnRight) {
-        const double s = uturnLeft ? -1 : 1;
-        p.push_back(V{cx, 14}); p.push_back(V{cx + s * 10, 14}); p.push_back(V{cx + s * 10, 20});
-    } else if (angDeg == 0) p.push_back(V{cx, 14});
-    else { V k = { cx, knee }; p.push_back(k); p.push_back(at(k, angDeg, 7)); }
-    arrowOutline(p, 3, 8, 7, type);
+// one direction in the lane strip 0x23: filled = to take, else an outline (grey was invisible)
+// shared: the lane has more directions: lower knee, smaller heads; branch: without the shaft
+void smallArrow(double cx, int shape, bool take, bool shared, bool branch) {
+    static const double ang[10] = { 0, 0, -45, 45, -90, 90, -135, 135, 0, 0 };
+    const double base = 35, angDeg = ang[shape], bend = fabs(angDeg);
+    const double knee = !shared ? 21 : bend == 45 ? 28 : bend > 90 ? 18 : 24;
+    const double top = !shared ? 14 : shape >= 8 ? 7 : 12;
+    std::vector<V> p; if (!branch) p.push_back(V{cx, base});
+    if (shape >= 8) {
+        const double s = shape == 8 ? -1 : 1;
+        p.push_back(V{cx + (branch ? s * 3 : 0), top}); p.push_back(V{cx + s * 10, top});
+        p.push_back(V{cx + s * 10, top + (shared ? 3 : 6)});
+    } else if (angDeg == 0) { if (branch) p.push_back(V{cx, knee - 5}); p.push_back(V{cx, top}); }
+    else {
+        V k = { cx, knee }; p.push_back(branch ? at(k, angDeg, 4) : k);
+        p.push_back(at(k, angDeg, !shared ? 7 : bend == 45 ? 11 : 8));
+    }
+    arrowOutline(p, 3, shared ? 7 : 8, shared ? 6 : 7, take ? 3 : 2);
+}
+// one lane: what it also allows as outlines, the direction to take filled over them
+void laneArrow(double cx, const Lane& l) {
+    const bool shared = l.other.size() + (l.take >= 0 ? 1 : 0) > 1;
+    for (size_t i = 0; i < l.other.size(); ++i) smallArrow(cx, l.other[i], false, shared, l.take >= 0 || i > 0);
+    if (l.take >= 0) smallArrow(cx, l.take, true, shared, false);
 }
 void drawLanes(const std::vector<Lane>& lanes) {
-    static const double ang[10] = { 0, 0, -45, 45, -90, 90, -135, 135, 0, 0 };
     // the HUD's strip is 208 wide (the cluster's 283): centred in it, the last lane never past x 190, the step smaller
     // when they don't fit (also in the cluster while the HUD gets them)
     const double n = (double)(lanes.size() < 9 ? lanes.size() : 9), right = g_toHud ? 190 : 265;
@@ -39,15 +56,17 @@ void drawLanes(const std::vector<Lane>& lanes) {
     if (x0 + step * (n - 1) > right) x0 = right - step * (n - 1);
     g_inst = kLanes; g_item = 0x80;
     clearInst(kLanes); colour(kLanes, kColour); lineWidth(kLanes, kLaneLine);
-    for (size_t i = 0; i < lanes.size() && i < 9; ++i) {
-        int sh = lanes[i].shape; if (sh < 0 || sh > 9) sh = 1;
-        smallArrow(x0 + i * step, ang[sh], sh == 8, sh == 9, lanes[i].take);
+    for (size_t i = 0; i < lanes.size() && i < 9; ++i) laneArrow(x0 + i * step, lanes[i]);
+    g_inst = kDraw;
+}
+// the finish: a short pole and a chequered flag, three squares by two; side 1 / -1: right / left of the road
+void destination(int side) {
+    const double x0 = 106 + side * 24, y0 = Y(92), q = 12, qy = 12 * 0.75 * kStretch;
+    std::vector<Pt> pole; pole.push_back(P(x0 - 2, Y(150))); pole.push_back(P(x0 - 2, y0 - 2)); stroke(pole, 1.8);
+    if (side) {
+        std::vector<V> road; road.push_back(V{116.0 - side * 24, Y(172)}); road.push_back(V{116.0 - side * 24, Y(96)});
+        arrowOutline(road, 6, 20, 16);
     }
-    g_inst = kDraw;}
-// the finish: a short pole and a chequered flag, three squares by two
-void destination() {
-    const double x0 = 106, y0 = Y(92), q = 12, qy = 12 * 0.75 * kStretch;
-    std::vector<Pt> pole; pole.push_back(P(104, Y(150))); pole.push_back(P(104, y0 - 2)); stroke(pole, 1.8);
     for (int r = 0; r < 2; ++r)
         for (int k = 0; k < 3; ++k) {
             if ((r + k) % 2) continue;
@@ -88,18 +107,25 @@ void uTurn(bool left) {
     arrowOutline(p);
 }
 void drawManeuver(int type, bool hasAngle, long long angle, const std::string& exits = "", int exitNo = 0) {
-    switch (type) {
-        case 3: case 5: turnArrow(-45); break;               // keep / slight left
-        case 4: case 6: turnArrow(45); break;                // keep / slight right
+    switch (plainTurn(type)) {
+        case 3: case 25: forkArrow(-1); break;               // keep left, fork left
+        case 4: case 26: forkArrow(1); break;                // keep right, fork right
+        case 5: turnArrow(-45); break;                       // slight left
+        case 6: turnArrow(45); break;                        // slight right
         case 7: turnArrow(-90); break;                       // turn left
         case 8: turnArrow(90); break;                        // turn right
         case 9: turnArrow(-135); break;                      // sharp left
         case 10: turnArrow(135); break;                      // sharp right
         case 11: uTurn(true); break;
         case 12: uTurn(false); break;
-        case 13: case 15: case 17: case 19: case 21: case 23: case 25: case 27: turnArrow(-35); break;   // ramps left
-        case 14: case 16: case 18: case 20: case 22: case 24: case 26: case 28: turnArrow(35); break;    // ramps right
-        case 29: case 30: case 31: case 32: case 33: case 34: case 35: case 43: case 44: case 45: case 46: {
+        case 21: case 23: rampArrow(-1, type == 23); break;  // exit left
+        case 22: case 24: rampArrow(1, type == 24); break;   // exit right
+        case 27: mergeArrow(-1); break;
+        case 28: mergeArrow(1); break;
+        case 29: mergeBoth(116, Y(164), Y(112), Y(78), kHalf, 28, 25, g_hudArrow ? 3 : 2); break;   // side unknown
+        case 37: case 47: case 48: ferryBoat(); break;
+        case 38: case 49: case 50: ferryTrain(); break;
+        case 30: case 31: case 32: case 33: case 34: case 35: case 43: case 44: case 45: case 46: {
             // counter-clockwise (right-hand traffic) roundabouts: exit angle counted counter-clockwise from the entry
             double exitDeg = hasAngle ? 180.0 - (double)angle : 0.0;
             int dir = -1;
@@ -110,7 +136,9 @@ void drawManeuver(int type, bool hasAngle, long long angle, const std::string& e
             exitDigit(roundabout(exitDeg, dir, exits), exitNo);
             break;
         }
-        case 39: case 40: case 41: case 42: destination(); break;
+        case 39: case 40: destination(0); break;
+        case 41: destination(-1); break;
+        case 42: destination(1); break;
         default: turnArrow(0); break;                         // straight, depart, name change, unknown
     }
 }
