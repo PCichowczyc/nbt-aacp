@@ -93,6 +93,7 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
 #include "apps/cluster/part_junction.inc"
 #include "apps/cluster/part_arrow_6wa.inc"
 #include "apps/cluster/part_detect.inc"
+#include "apps/cluster/part_lanes.inc"
 #include "apps/cluster/part_lanes_maneuver.inc"
 #include "apps/cluster/part_nav.inc"
 #include "apps/cluster/part_bitmap.inc"

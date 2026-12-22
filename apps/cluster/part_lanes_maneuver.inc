@@ -1,64 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 JayJay3071 and the NBT Android Auto contributors
 
-// part of nbt_cluster.cpp's single translation unit: the lane row and the 6WB maneuver drawing
+// part of nbt_cluster.cpp's single translation unit: the 6WB maneuver drawing
 
 namespace {
 
-struct Lane { std::vector<int> other; int take; };        // its directions not to take, the one to take or -1
-// a shape digit, then h for the direction to take; '/' between a lane's directions: "1o/5h,1o"
-std::vector<Lane> parseLanes(const std::string& s) {
-    std::vector<Lane> v;
-    size_t i = 0;
-    while (i < s.size()) {
-        size_t e = s.find(',', i); if (e == std::string::npos) e = s.size();
-        Lane l; l.take = -1;
-        for (size_t k = i; k + 1 < e; k += 3) {
-            const int shape = s[k] >= '0' && s[k] <= '9' ? s[k] - '0' : 1;
-            if (s[k + 1] == 'h') l.take = shape; else l.other.push_back(shape);
-        }
-        if (e > i) v.push_back(l);
-        i = e + 1;
-    }
-    return v;
-}
-// one direction in the lane strip 0x23: filled = to take, else an outline (grey was invisible)
-// shared: the lane has more directions: lower knee, smaller heads; branch: without the shaft
-void smallArrow(double cx, int shape, bool take, bool shared, bool branch) {
-    static const double ang[10] = { 0, 0, -45, 45, -90, 90, -135, 135, 0, 0 };
-    const double base = 35, angDeg = ang[shape], bend = fabs(angDeg);
-    const double knee = !shared ? 21 : bend == 45 ? 28 : bend > 90 ? 18 : 24;
-    const double top = !shared ? 14 : shape >= 8 ? 7 : 12;
-    std::vector<V> p; if (!branch) p.push_back(V{cx, base});
-    if (shape >= 8) {
-        const double s = shape == 8 ? -1 : 1;
-        p.push_back(V{cx + (branch ? s * 3 : 0), top}); p.push_back(V{cx + s * 10, top});
-        p.push_back(V{cx + s * 10, top + (shared ? 3 : 6)});
-    } else if (angDeg == 0) { if (branch) p.push_back(V{cx, knee - 5}); p.push_back(V{cx, top}); }
-    else {
-        V k = { cx, knee }; p.push_back(branch ? at(k, angDeg, 4) : k);
-        p.push_back(at(k, angDeg, !shared ? 7 : bend == 45 ? 11 : 8));
-    }
-    arrowOutline(p, 3, shared ? 7 : 8, shared ? 6 : 7, take ? 3 : 2);
-}
-// one lane: what it also allows as outlines, the direction to take filled over them
-void laneArrow(double cx, const Lane& l) {
-    const bool shared = l.other.size() + (l.take >= 0 ? 1 : 0) > 1;
-    for (size_t i = 0; i < l.other.size(); ++i) smallArrow(cx, l.other[i], false, shared, l.take >= 0 || i > 0);
-    if (l.take >= 0) smallArrow(cx, l.take, true, shared, false);
-}
-void drawLanes(const std::vector<Lane>& lanes) {
-    // the HUD's strip is 208 wide (the cluster's 283): centred in it, the last lane never past x 190, the step smaller
-    // when they don't fit (also in the cluster while the HUD gets them)
-    const double n = (double)(lanes.size() < 9 ? lanes.size() : 9), right = g_toHud ? 190 : 265;
-    const double step = n > 1 && (right - 18) / (n - 1) < 30 ? (right - 18) / (n - 1) : 30;
-    double x0 = (g_toHud ? 104 : 141) - step * (n - 1) / 2.0;
-    if (x0 + step * (n - 1) > right) x0 = right - step * (n - 1);
-    g_inst = kLanes; g_item = 0x80;
-    clearInst(kLanes); colour(kLanes, kColour); lineWidth(kLanes, kLaneLine);
-    for (size_t i = 0; i < lanes.size() && i < 9; ++i) laneArrow(x0 + i * step, lanes[i]);
-    g_inst = kDraw;
-}
 // the finish: a short pole and a chequered flag, three squares by two; side 1 / -1: right / left of the road
 void destination(int side) {
     const double x0 = 106 + side * 24, y0 = Y(92), q = 12, qy = 12 * 0.75 * kStretch;

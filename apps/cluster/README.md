@@ -63,7 +63,8 @@ instance 0x17 with an error. Either finding selects the 6WA. `--6wa` and `--6wb`
 - A frame drawn on the very edge of an area is cut off; test frames sit 5 px inside.
 - Lanes: the shapes are digits (as in the `lanes=` line of `nav.state`, for example `4o,1o/5h`: shape, then `h` for the
   direction to take, `/` between the directions of one lane). A direction to take is a filled arrow, the others an
-  outline; grey was invisible. A lane with more directions has them all on one shaft, the one to take on top.
+  outline; grey was invisible. A lane is one sign (`part_lanes.inc`): a shaft with a branch for every direction. Each
+  sign takes the width it needs; when a row is wider than the strip, all of it is drawn smaller.
 - Every `Maneuver` type of Google's car library (0 to 50) has its shape (`part_junction.inc`): forks and keep left /
   right as a Y, exits leaving a straight road, merges joining one, ferries. The road not taken is a thin line. Type 29
   is a merge with the side unknown (two roads become one); it was drawn as a roundabout before.
