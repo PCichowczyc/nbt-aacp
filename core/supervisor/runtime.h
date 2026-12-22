@@ -10,5 +10,7 @@
 #define HMI_REQUEST_FILE RAM3_REQUEST
 /* the "Connect automatically" switch of iDrive's menu (aa_entry_plugin), read before every connection */
 #define GATE_FILE "/var/opt/hmi/data/rw/NbtAndroidAutoRT/gate-on"
+/* there: a wireless adapter is switched to accessory mode while iDrive still starts (switch_early) */
+#define EARLY_SWITCH_FILE "/var/opt/hmi/data/rw/NbtAndroidAutoRT/early-switch"
 
 #endif

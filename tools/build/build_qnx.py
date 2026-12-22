@@ -534,7 +534,7 @@ SUPERVISOR_SOURCES = ("nbt_native_service.c", "../../core/base/clock.c", "../../
                       "../../plugins/android-auto/launch/android_chain.c",
                       "../../plugins/android-auto/launch/android_capture.c",
                       "../../plugins/android-auto/launch/android_session.c",
-                      "../../plugins/carplay/launch/carplay_session.c", "phone_loop.c",
+                      "../../plugins/carplay/launch/carplay_session.c", "phone_loop.c", "accessory_switch.c",
                       "decoder_mode.c", "modes.c", "environment.c", "startup.c", "finish.c")
 
 

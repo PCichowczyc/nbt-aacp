@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+#include "apps/supervisor/accessory_switch.h"
 #include "apps/supervisor/phone_loop.h"
 #include "plugins/android-auto/launch/android_session.h"
 #include "plugins/android-auto/launch/android_usb.h"
@@ -66,19 +67,9 @@ enum { LOOP_ON, LOOP_NEXT, LOOP_STOP };
 /* switch a normal-mode phone to accessory mode; it then reappears as 18d1:2d00/2d01 */
 static int switch_to_accessory(Service* s)
 {
-    Child sw;
-    char* args[] = {"./oneplus_native", "--switch-aa", s->bus_text, s->device_text, 0};
-    char id[16];
     status_report("connecting", s->session);
     status_step("Android phone found: switching to Android Auto");
-    snprintf(id, sizeof(id), "%04x:%04x", found_v, found_p);
-    setenv("NBT_PHONE_ID", id, 1);
-    snprintf(s->bus_text, sizeof(s->bus_text), "%d", s->bus);
-    snprintf(s->device_text, sizeof(s->device_text), "%d", s->device);
-    sw = child_spawn(args, 0, "switch.log");
-    while (!stopping && child_alive(&sw))
-        usleep(100000);
-    child_end(&sw);
+    run_accessory_switch(s);
     if (stopping)
         return LOOP_STOP;
     /* no AOA answer: not an Android phone (USB stick, other device), left alone until it is unplugged */

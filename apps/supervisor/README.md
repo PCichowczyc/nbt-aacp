@@ -10,7 +10,8 @@ journal and log guard are in `nbt_journal.h`; PC tests are `test_native_journal_
 | File | What it holds |
 | --- | --- |
 | `startup.c`, `environment.c`, `modes.c`, `decoder_mode.c` | the FIFOs, whole-run programs, environment and mode files |
-| `phone_loop.c` | the loop over the phones: gate, no phone, USB reset, switch to accessory mode |
+| `phone_loop.c` | the loop over the phones: gate, no phone, USB reset |
+| `accessory_switch.c` | the switch to accessory mode; with the file `early-switch` also while iDrive still starts |
 | `plugins/carplay/launch/carplay_session.c` | a CarPlay session and the count of early runs |
 | `plugins/android-auto/launch/android_chain.c`, `plugins/android-auto/launch/android_capture.c`, `plugins/android-auto/launch/android_session.c` | an Android Auto session: video chain, capture, teardown |
 | `finish.c` | the end of a run |
