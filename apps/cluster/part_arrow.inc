@@ -117,11 +117,11 @@ void circle(V c, double r, double w) {
 bool g_rbUturn = false; double g_rbSweep = 0;   // the last roundabout: turned back, its sweep (the number's place)
 V roundabout(double exitDeg, int dir, const std::string& others = "") {
     double sweep = dir < 0 ? 180.0 - exitDeg : exitDeg - 180.0;
-    while (sweep <= 0) sweep += 360.0;
-    while (sweep > 360.0) sweep -= 360.0;
+    while (sweep <= 0) sweep += 360.0; while (sweep > 360.0) sweep -= 360.0;
+    if (g_hudArrow && sweep < 35) { sweep = 35; exitDeg = 180.0 + dir * sweep; }   // its head left the plane below
     // turning back: entry right of the bottom, exit left of it, shorter, the ring higher; else the arrow overlaps
     // itself (the HUD cuts the overlap out) and its head points out of the plane
-    g_rbUturn = sweep > 330.0; const double entryDeg = g_rbUturn ? 180.0 + dir * 25.0 : 180.0;
+    g_rbUturn = sweep > 325.0; const double entryDeg = g_rbUturn ? 180.0 + dir * 25.0 : 180.0;
     g_rbSweep = sweep; if (g_rbUturn) { exitDeg = 180.0 - dir * 25.0; sweep = 310.0; }
     const V c = g_hudArrow ? V{112, Y(g_rbUturn ? 112 : 122)} : V{116, Y(116)};
     circle(c, kRing, 1.6);
