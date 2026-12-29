@@ -585,7 +585,7 @@ def compile_all(b, work, out, hmi_libs):
     gv_builtin(knob / "gv_builtin.h")
     b.must_all([(b.cxx("-Iref", "nbt_knob.cpp", *ref, "ref/car/ccs_input.cpp", "-o", o("nbt_knob")), knob),
                 (b.cxx("-Iref", "nbt_hwvideo.cpp", *ref, "-o", o("nbt_hwvideo")), knob),
-                (b.cxx("-Iref", "-DGV_BUILTIN", "nbt_cluster.cpp", *ref, "-o", o("nbt_cluster"), "-lm"), knob),
+                (b.cxx("-I../knob/ref", "-I.", "nbt_cluster.cpp", *ref, "-o", o("nbt_cluster"), "-lm"), a / "hud_f11"),
                 (b.cxx("-Iref", "nbt_key.cpp", *ref, "-o", o("nbt_key")), knob)])
 
     b.section("nbt_remote (iDrive in the browser, docs/REMOTE.md; its web files: build_remote.py)")

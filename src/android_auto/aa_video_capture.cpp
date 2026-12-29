@@ -333,25 +333,19 @@ void nav_update(uint16_t id, const uint8_t* b, size_t len)
             const uint8_t* ln;
             size_t lnn;
             for (unsigned li = 0; li < 10 && pb_sub_nth(st, sn, 3, li, &ln, &lnn); ++li) {
-                int shape = -1;
-                bool hl = false;
+                std::string lane;   // every direction of the lane: "1o/5h" (hud_f11 draws them all)
                 const uint8_t* dd;
                 size_t dn;
                 for (unsigned di = 0; di < 6 && pb_sub_nth(ln, lnn, 1, di, &dd, &dn); ++di) {
                     long long sh = 0, h = 0;
                     pb_int(dd, dn, 1, &sh);
                     pb_int(dd, dn, 2, &h);
-                    if (h) {
-                        shape = (int)sh;
-                        hl = true;
-                        break;
-                    }
-                    if (shape < 0)
-                        shape = (int)sh;
+                    char t[8];
+                    snprintf(t, sizeof(t), "%s%d%c", lane.empty() ? "" : "/", sh >= 0 && sh <= 9 ? (int)sh : 0,
+                             h ? 'h' : 'o');
+                    lane += t;
                 }
-                char t[8];
-                snprintf(t, sizeof(t), "%s%d%c", g_nav.lanes.empty() ? "" : ",", shape < 0 ? 0 : shape, hl ? 'h' : 'o');
-                g_nav.lanes += t;
+                g_nav.lanes += (g_nav.lanes.empty() ? "" : ",") + (lane.empty() ? std::string("0o") : lane);
             }
         }
         // second step = the maneuver after the next one

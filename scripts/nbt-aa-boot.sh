@@ -203,7 +203,8 @@ echo "native_service started pid=$!"
 
 # Android Auto turn-by-turn in the instrument cluster (arrow, distance, street, road shield, lanes; nbt_cluster draws only
 # while the phone guides and yields to the iDrive navigation). Disable: touch $P/cluster-off
-if test -f $S/nbt_cluster -a ! -e $P/cluster-off; then
+# hud_f11 always runs: it reads $P/cluster-off (cluster dark) and $P/hud (head-up display) live
+if test -f $S/nbt_cluster; then
   # stop a running copy first: a running binary cannot be overwritten (car 2026-11-10: "cp: Resource busy")
   slay nbt_cluster 2>/dev/null
   sleep 1
@@ -217,7 +218,7 @@ if test -f $S/nbt_cluster -a ! -e $P/cluster-off; then
   F15=
   test -e $P/cluster-f15-hud && F15=--f15-hud
   : > /fs/ram3/nbt-cluster.log
-  (cd $R; LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib ./nbt_cluster $CA $F15 </dev/null >> /fs/ram3/nbt-cluster.log 2>&1 &)
+  (cd $R; LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib ./nbt_cluster </dev/null >> /fs/ram3/nbt-cluster.log 2>&1 &)
   echo 'cluster guidance started'
 fi
 

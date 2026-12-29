@@ -464,6 +464,7 @@ unsigned readStatus(bool* running) {
     // system" below on the same page)
     return strstr(buf,"reboot=1")?kTxtReboot:text;
 }
+#include "later.hpp"
 class Entry;
 // --- hold states (car 2026-11-07, second design) ---------------------------------------------------------------------
 // Problem: every tilt LEFT acted as BACK and every tilt RIGHT opened the split screen; each was undone with a focus event
@@ -517,7 +518,7 @@ class BackTo : public bmw::Runnable {
 public:
     bmw::PluginApp* app; Entry* e; unsigned bit; const char* name; bool checking;
     BackTo(unsigned b,const char* n):app(0),e(0),bit(b),name(n),checking(false) {}
-    void go(unsigned delay) { if(app){checking=false;app->post(this,delay);} }
+    void go(unsigned delay) { if(app){checking=false;postLater(app,this,delay);} }
     void run();
 };
 // kLastOnAa removed 3 s after our page lost the focus (see kLastOnAa). One pending post at a time: a later lost
@@ -1000,7 +1001,7 @@ public:
             app->cdsAddPropertyChangedEventHandler(t,0,dt);
         }
         registered=true;
-        if(g_gpsOn)app->post(&g_gpsReport,30000);
+        if(g_gpsOn)postLater(app,&g_gpsReport,30000);
         plog("CDS handlers for driving.gear, sensors.PDCStatus, controls.headlights, communication.currentCallInfo, driving.keyPosition, hmi.display, vehicle.VIN and the trip computer registered",0);
         if(g_gpsOn)plog("CDS handlers for the car's GPS registered (car-gps-on)",0);
     }
@@ -1029,7 +1030,7 @@ class TargetPoll : public bmw::Runnable {
 public:
     bmw::PluginApp* app; Entry* e; bool active;
     TargetPoll():app(0),e(0),active(false) {}
-    void start() { if(!active&&app){active=true;app->post(this,0);} }
+    void start() { if(!active&&app){active=true;postLater(app,this,0);} }
     void run();
 };
 struct BoxSlot { Entry* e; int i; };
@@ -1099,10 +1100,10 @@ public:
     }
     bool holdFocused() const { return focusMask!=0; }
     bool holdVisible() const { return visibleMask!=0; }
-    void check(unsigned delay) { if(!checker.pending&&!stopping&&app){checker.pending=true;app->post(&checker,delay);} }
+    void check(unsigned delay) { if(!checker.pending&&!stopping&&app){checker.pending=true;postLater(app,&checker,delay);} }
     // 5 s (car 2026-11-08: with the focus in the split screen iDrive gave it back only after ~4.4 s; 2.5 s hid the picture
     // in between)
-    void verify() { if(!verifier.pending&&!stopping&&app){verifier.pending=true;app->post(&verifier,5000);} }
+    void verify() { if(!verifier.pending&&!stopping&&app){verifier.pending=true;postLater(app,&verifier,5000);} }
     // counted=false: a show request and its one follow-up (NAV key, parking assistant, AUX): one per driver action, so
     // they do not use up the loop guard (car 2026-11-18: a few NAV presses -> "refused by loop guard" for a minute)
     void hold(const char* why,bool counted=true) {
@@ -1400,9 +1401,9 @@ public:
         }
         showStep(text);
         if(menuMask)showModels(false);
-        app->post(this,500);
+        postLater(app,this,500);
     }
-    void startPolling(unsigned delay) { if(!polling&&!stopping){polling=true;app->post(this,delay);} }
+    void startPolling(unsigned delay) { if(!polling&&!stopping){polling=true;postLater(app,this,delay);} }
     // page 13's session stage (kStepFile) on two lines in place of the status line, or the status line and an empty one
     void showStep(unsigned text) {
         char step[160],line1[96],line2[96];
@@ -2250,9 +2251,9 @@ void TargetPoll::run() {
         else if((running||anyway)&&!e->holdFocused())
             e->showHold("show request not taken -> action event once more",false);
     }
-    app->post(this,250);   // 250 ms: show requests (NAV key, parking assistant) take effect quickly
+    postLater(app,this,250);   // 250 ms: show requests (NAV key, parking assistant) take effect quickly
 }
-void KeyWatch::start() { if(!pending&&e&&e->app&&!e->stopping){pending=true;e->app->post(this,100);} }
+void KeyWatch::start() { if(!pending&&e&&e->app&&!e->stopping){pending=true;postLater(e->app,this,100);} }
 void KeyWatch::run() {
     pending=false;
     if(!e||e->stopping||!e->app||(!e->holdFocused()&&!e->arriving))return;
@@ -2296,7 +2297,7 @@ void Checker::run() {
     plog("check: page left");
     touch(kHidden);                                        // the page was left: hide the picture
 }
-void RedirectCheck::go(unsigned delay) { if(!pending&&e&&e->app&&!e->stopping){pending=true;e->app->post(this,delay);} }
+void RedirectCheck::go(unsigned delay) { if(!pending&&e&&e->app&&!e->stopping){pending=true;postLater(e->app,this,delay);} }
 void RedirectCheck::run() {
     pending=false;
     if(!e||e->stopping||!e->app)return;
@@ -2323,7 +2324,7 @@ void BackTo::run() {
     int fd=open("/fs/ram3/nbt-aa-hmi-key",O_WRONLY|O_CREAT|O_TRUNC,0644);
     if(fd>=0){if(write(fd,"02\n",3)!=3){}close(fd);}
     checking=true;
-    app->post(this,1200);
+    postLater(app,this,1200);
 }
 
 // --- "Restart system" (moved from the NbtReboot plugin, 2026-11-12) ---------------------------------------------------
@@ -2403,13 +2404,13 @@ class SysPoll : public bmw::Runnable {
 public:
     long started; bool active;
     SysPoll():started(0),active(false) {}
-    void start() { started=mono_s(); if(!active&&g_sysApp){active=true;g_sysApp->post(this,500);} }
+    void start() { started=mono_s(); if(!active&&g_sysApp){active=true;postLater(g_sysApp,this,500);} }
     void run() {
         active=false;
         if(!g_sysApp)return;
         int fd=open(kSysRc,O_RDONLY);
         if(fd<0){
-            if(mono_s()-started<20){active=true;g_sysApp->post(this,500);return;}
+            if(mono_s()-started<20){active=true;postLater(g_sysApp,this,500);return;}
             plog("system restart: no result from nbt_reset within 20 s",0);
             sysShow(kTxtSysNoAnswer);g_sysLastRun=-100000;
             return;
@@ -4353,7 +4354,7 @@ public:
     void run() {
         if(entry.stopping||!app)return;
         lumTryHook();
-        if(!g_lumDone&&++tries<24)app->post(this,5000);
+        if(!g_lumDone&&++tries<24)postLater(app,this,5000);
     }
 };
 static LumStart g_lumStart;
@@ -4361,13 +4362,13 @@ static LumStart g_lumStart;
 void LastScreenClear::lost(long long nowMs) {
     if(!app)return;
     dueMs=nowMs+3000;
-    if(!pending){pending=true;app->post(this,3000);}
+    if(!pending){pending=true;postLater(app,this,3000);}
 }
 void LastScreenClear::run() {
     pending=false;
     if(entry.stopping||!app)return;
     const long long t=now_ms();
-    if(t<dueMs){pending=true;app->post(this,(unsigned)(dueMs-t));return;}
+    if(t<dueMs){pending=true;postLater(app,this,(unsigned)(dueMs-t));return;}
     if(entry.holdFocused())return;                        // back on our page: stays
     if(access(kLastOnAa,F_OK)!=0)return;
     if(t-g_lastPowerChangeMs<15000){                      // the key / display changed meanwhile: switching off
@@ -4401,7 +4402,7 @@ void StartMenu::run() {
     if(fd>=0){if(write(fd,"01\n",3)!=3){}close(fd);}
     sent=true;
     plog("start: CarPlay / Android Auto was on screen at switch-off -> MENU (iDrive's main menu)",fd>=0?1:0);
-    app->post(this,5000);
+    postLater(app,this,5000);
 }
 
 // Our rules for the menu's lists (rules_patch.hpp: an option's two lines) and the see-through
@@ -4581,6 +4582,7 @@ static bmw::IPluginApp* createImpl(bmw::IDispatcher& d,const char* name,const bm
     app->addHandler(kSlotAskState,kFocus,onSlotAsk);
     bmw::ActionDelegate onUninstallAsk={&g_sysHandlerObject,&uninstallAskFocus};
     app->addHandler(kUninstallState,kFocus,onUninstallAsk);
+    laterStart();
     created=true;
     touch(kHidden);   // nothing is shown before the page is opened
     unlink(kBehind);
@@ -4596,13 +4598,13 @@ static bmw::IPluginApp* createImpl(bmw::IDispatcher& d,const char* name,const bm
     else if(access(kLastOnAa,F_OK)==0){   // our page was on screen at switch-off (see kLastOnAa)
         unlink(kLastOnAa);
         g_startMenu.app=app;g_startMenu.sent=false;
-        app->post(&g_startMenu,kStartMenuDelayMs);
+        postLater(app,&g_startMenu,kStartMenuDelayMs);
         plog("start: CarPlay / Android Auto was on screen at switch-off, MENU in ms",(int)kStartMenuDelayMs);
     }
-    app->post(&g_oeStart,200);   // run OE takeover off the plugin-load thread so HmiMain3D & boot.sh start without delay
-    g_lumStart.app=app;g_lumStart.tries=0;app->post(&g_lumStart,1500);
-    entry.target.active=true;app->post(&entry.target,5000);   // show requests (Start at boot) before the page is opened
-    g_cds.registered=false;g_cds.app=app;app->post(&g_cds,3000);
+    postLater(app,&g_oeStart,200);   // run OE takeover off the plugin-load thread so HmiMain3D & boot.sh start without delay
+    g_lumStart.app=app;g_lumStart.tries=0;postLater(app,&g_lumStart,1500);
+    entry.target.active=true;postLater(app,&entry.target,5000);   // show requests (Start at boot) before the page is opened
+    g_cds.registered=false;g_cds.app=app;postLater(app,&g_cds,3000);
     {
         pthread_attr_t at; pthread_t th;
         pthread_attr_init(&at); pthread_attr_setdetachstate(&at,PTHREAD_CREATE_DETACHED);
@@ -4636,6 +4638,7 @@ void destroy(bmw::IPluginApp* p) {
     bmw::PluginApp* app=reinterpret_cast<bmw::PluginApp*>(p);
     // BMW's PluginApp::~PluginApp() only calls deactivate() in state 2 (active) and skips stop(); call stop()
     // explicitly so PluginAppHandler drains and dispatcher->unregister() always runs (no-op if already stopped).
+    laterStop();
     app->stop();
     delete app;
     entry.app=0;

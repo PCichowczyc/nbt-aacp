@@ -3959,16 +3959,34 @@ static void to_nv12(const AVFrame* f, struct picture* p)
 
 static void picture_out(const AVFrame* f);
 
+#include "nbt_param_sets.h"
+
+/* a new parser gets the phone's last SPS and PPS first: a key frame after a camera can come without them */
+static void param_sets_feed(void)
+{
+    static uint8_t sets[2 * SET_MAX + AV_INPUT_BUFFER_PADDING_SIZE];
+    AVPacket pkt;
+    av_init_packet(&pkt);
+    pkt.data = sets;
+    pkt.size = (int)param_sets_copy(sets);
+    int got = 0;
+    if (pkt.size)
+        avcodec_decode_video2(g_dec, g_frame, &got, &pkt);
+}
+
 static void decode(uint8_t* data, size_t size)
 {
     if (g_side == 2) {   /* a picture now would open our stream beside the side cameras' */
         key_wanted();
         return;
     }
-    if (!g_dec && decoder_open() < 0) {
-        say("decoder: FFmpeg H.264 not available");
-        g_quit = 1;
-        return;
+    if (!g_dec) {
+        if (decoder_open() < 0) {
+            say("decoder: FFmpeg H.264 not available");
+            g_quit = 1;
+            return;
+        }
+        param_sets_feed();
     }
     memset(data + size, 0, AV_INPUT_BUFFER_PADDING_SIZE);
     AVPacket pkt;
@@ -4109,6 +4127,7 @@ static void nal_unit(const uint8_t* nal, size_t len)
     g_au_mark = 0;
     if (marked && type == 9)
         return;
+    param_sets_note(nal, len, type);
     const int slice = type == 1 || type == 5;
     if (g_au_slices && ((type >= 6 && type <= 9) || (type >= 14 && type <= 18) || mark ||
                         (slice && len > head + 1 && (nal[head + 1] & 0x80)))) {
@@ -4139,6 +4158,7 @@ static int read_session(int fd)
     g_au_len = 0;
     g_au_slices = 0;
     g_au_mark = 0;
+    param_sets_forget();
     unlink(DECODER_KEY);   /* a new session starts with a key frame */
     while (!g_quit) {
         if (!g_opt.bench) {
