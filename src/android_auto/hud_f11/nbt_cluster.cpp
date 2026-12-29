@@ -106,8 +106,12 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
 
 // User off-switch: the file "cluster-off" in the package RW folder keeps Android Auto's
 // turn-by-turn off the cluster. Checked live each loop, so it toggles without a restart.
+// iDrive Settings > Navigation > "Show directions in cluster / HUD" unticked: neither the cluster nor the HUD, live too.
+static bool navOff() {
+    return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-nav-off", F_OK) == 0;
+}
 static bool clusterOff() {
-    return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-off", F_OK) == 0;
+    return navOff() || access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-off", F_OK) == 0;
 }
 // Street text encoding, checked live: a street ISO-8859-15 cannot hold goes as UTF-16 (true Polish letters) by itself;
 // the file "cluster-latin" keeps ISO-8859-15 with transliteration, "cluster-utf16" sends every street as UTF-16.
@@ -129,7 +133,7 @@ static size_t streetLen() {
 static bool traceOn() { return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-trace", F_OK) == 0; }
 // Opt-in HUD: the file "hud" mirrors Android Auto's turn-by-turn onto the windscreen head-up display 82/02.
 static bool hudOn() {
-    return access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud", F_OK) == 0;
+    return !navOff() && access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud", F_OK) == 0;
 }
 // HUD maneuver-arrow palette index, from the file "hud-colour" (a decimal number), default white.
 static int hudColour() {
@@ -211,7 +215,8 @@ void arrowPass(int big, const Nav& n, uint8_t colourIdx, bool hudFit) {
 static void pickTargets(bool hudArg) {
     g_toCluster = !clusterOff();
     g_toHud = (hudArg || hudOn()) && !g_6wa;
-    if (!g_toCluster) printf("[cluster] cluster-off flag set: Android Auto nav stays off the cluster\n");
+    if (navOff()) printf("[cluster] directions switched off in Settings\n");
+    else if (!g_toCluster) printf("[cluster] cluster-off flag set: Android Auto nav stays off the cluster\n");
     if (g_6wa && (hudArg || hudOn())) printf("[cluster] HUD flag ignored: the HUD needs the 6WB handle map\n");
     if (!g_toHud) return;
     printf("[cluster] HUD enabled: mirroring Android Auto nav to the head-up display 82/02\n");
