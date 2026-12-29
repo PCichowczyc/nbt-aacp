@@ -859,6 +859,14 @@ static void iap_ask(char phones[][64], int count)
     const long long now = now_ms();
     char address[64] = "";
     int i;
+    /* No iPhone in this car (F11 2026-12-29, Galaxy S23 Ultra): each ask takes the services out for a moment (prep_start),
+     * 1.5 s after a phone connects; the pairing broke off there each time. With the file no phone is asked for iAP. */
+    if (access(NBT_DEV_DIR "/no-iap", F_OK) == 0) {
+        static int said;
+        if (!said++)
+            puts("IAP_BT_OFF no phone is asked for iAP (file no-iap)");
+        return;
+    }
     pthread_mutex_lock(&g_m);
     for (i = 0; i < count && !address[0] && g_iap_call < 0 && g_iap_handle < 0 && !g_prep.kind; ++i)
         if (now >= ask_of(phones[i])->next)
