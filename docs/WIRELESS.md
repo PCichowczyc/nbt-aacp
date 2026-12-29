@@ -91,6 +91,10 @@ Hold <kbd>BACK</kbd> without a session running: the page says what it's waiting 
 - **It connects but stutters, and there is no adapter:** the car probably has no Wi-Fi antenna. Use an adapter.
 - **It drops when you walk away:** that's normal. The session ends about 14 seconds after the phone is out of range and
   starts again when you're back.
+- **An Android phone pairs, then drops at once, again and again** (seen with a Galaxy S23 Ultra), and no iPhone is used
+  wirelessly in this car: over SSH, `touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/no-iap`. The car then no longer asks the
+  phones for the iPhone's service. Remove the pairing on both sides and pair again while the page says "waiting for a phone
+  over Bluetooth". Delete the file before using wireless CarPlay.
 - **Still stuck?** Click **Save diagnostic logs** in the installer before you switch the car off, and attach the zip to a
   [bug report](https://github.com/valinet/nbt-aacp/discussions/new?category=bug-reports). `wifi.log` in it names the adapter
   (`RTL8812BU found, started in ... s`), `btlink.log` has the Bluetooth part.
