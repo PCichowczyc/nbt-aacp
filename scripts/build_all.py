@@ -180,7 +180,7 @@ def add_nbt_aad(archive, checkout):
 def add_repo_sources(archive):
     for folder in ("src/android_auto", "src/idrive", "src/carplay", "src/wifi", "src/remote", "src/srm", "src/ssh"):
         for path in sorted((ROOT / folder).rglob("*")):
-            if path.is_file() and path.suffix in (".c", ".cpp", ".h", ".hpp"):
+            if path.is_file() and path.suffix in (".c", ".cpp", ".h", ".hpp", ".inc"):
                 archive.add(path.relative_to(ROOT).as_posix(), text(path))
     archive.add("src/remote/version_info.h", build_remote.version_header().encode())   # its Information page
 
